@@ -53,15 +53,11 @@ export default function ComplaintsScreen() {
   const [uploadingFile, setUploadingFile] = useState(false);
   const [selectedComplaint, setSelectedComplaint] = useState<any | null>(null);
 
-  const { data, isLoading, refetch, isRefetching } = useQuery({
+  const { error:loadError, data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['complaints'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/complaints');
+      const res = await api.get('/complaints');
         return res.data || res.complaints || [];
-      } catch {
-        return [];
-      }
     },
   });
 
@@ -183,6 +179,7 @@ export default function ComplaintsScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <AppHeader subtitle="Complaints" showBack />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
 
       {/* Tabs */}
       <View style={styles.tabRow}>
@@ -218,7 +215,7 @@ export default function ComplaintsScreen() {
         }
       >
         {activeTab === 'list' ? (
-          complaints.length === 0 ? (
+          loadError||isLoading?null:complaints.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="checkmark-done-circle-outline" size={56} color={Colors.textMuted} />
               <Text style={styles.emptyTitle}>No Complaints</Text>

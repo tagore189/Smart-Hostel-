@@ -20,21 +20,18 @@ import { useAuth } from '../_layout';
 import { api } from '../../services/api';
 
 export default function MyStayScreen() {
-  const { user, resident } = useAuth();
+  const { user, resident:cachedResident } = useAuth();
 
-  const { data: stayData, refetch, isRefetching } = useQuery({
+  const { error:loadError, data: stayData, refetch, isRefetching } = useQuery({
     queryKey: ['my-stay'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/residents/my-stay');
+      const res = await api.get('/residents/my-stay');
         return res?.data || null;
-      } catch {
-        return null;
-      }
     },
   });
 
   const stay = stayData;
+  const resident=stay?.resident??cachedResident;
 
   const formatDate = (d: string | undefined) => {
     if (!d) return '—';
@@ -47,7 +44,7 @@ export default function MyStayScreen() {
 
   const roomNumber = resident?.roomNumber || stay?.room?.roomNumber || 'Unassigned';
   const bedCode = resident?.bedCode || resident?.bedNumber || stay?.bed?.bedCode || 'Unassigned';
-  const floorNumber = resident?.floorNumber || stay?.room?.floorNumber;
+  const floorNumber = resident?.floorNumber ?? stay?.room?.floorNumber;
   const wing = resident?.wing || stay?.room?.wing || 'Not assigned';
   const monthlyRent = resident?.monthlyRent ?? resident?.rentAmount ?? stay?.bed?.monthlyRent;
   const securityDeposit = resident?.securityDeposit ?? resident?.depositAmount;
@@ -67,6 +64,7 @@ export default function MyStayScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <AppHeader subtitle="My Stay" />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -110,7 +108,7 @@ export default function MyStayScreen() {
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>Room & Floor</Text>
               <Text style={styles.detailValue}>
-                Room {roomNumber} · {floorNumber ? `Floor ${floorNumber}` : 'Floor unassigned'} · {wing}
+                Room {roomNumber} · {floorNumber != null ? `Floor ${floorNumber}` : 'Floor unassigned'} · {wing}
               </Text>
             </View>
           </View>
@@ -121,7 +119,7 @@ export default function MyStayScreen() {
             </View>
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>Assigned Bed</Text>
-              <Text style={styles.detailValue}>Bed {bedCode} (Single Occupancy)</Text>
+              <Text style={styles.detailValue}>Bed {bedCode}</Text>
             </View>
           </View>
           <View style={styles.separator} />
@@ -131,7 +129,7 @@ export default function MyStayScreen() {
             </View>
             <View style={styles.detailContent}>
               <Text style={styles.detailLabel}>Sharing Type</Text>
-              <Text style={styles.detailValue}>2-Sharing (Double Occupancy Room)</Text>
+              <Text style={styles.detailValue}>{stay?.room?.totalBeds ? stay.room.totalBeds+' sharing' : 'Unspecified'}</Text>
             </View>
           </View>
           <View style={styles.separator} />

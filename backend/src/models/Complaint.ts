@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type ComplaintCategory =
@@ -131,4 +132,5 @@ const ComplaintSchema = new Schema<IComplaint>(
   { timestamps: true }
 );
 
+scoped(ComplaintSchema);
 export const Complaint = mongoose.model<IComplaint>('Complaint', ComplaintSchema);

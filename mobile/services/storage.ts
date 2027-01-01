@@ -54,39 +54,6 @@ export const removeToken = async (): Promise<void> => {
   }
 };
 
-export const saveUserData = async (userData: any): Promise<void> => {
-  try {
-    const jsonStr = JSON.stringify(userData);
-    if (Platform.OS !== 'web') {
-      await SecureStore.setItemAsync(USER_KEY, jsonStr);
-    } else {
-      memoryStorage[USER_KEY] = jsonStr;
-      if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem(USER_KEY, jsonStr);
-      }
-    }
-  } catch (error) {
-    console.warn('[Storage] Error saving user data:', error);
-  }
-};
-
-export const getUserData = async (): Promise<any | null> => {
-  try {
-    let jsonStr: string | null = null;
-    if (Platform.OS !== 'web') {
-      jsonStr = await SecureStore.getItemAsync(USER_KEY);
-    } else {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        jsonStr = localStorage.getItem(USER_KEY);
-      }
-      if (!jsonStr) jsonStr = memoryStorage[USER_KEY] || null;
-    }
-    return jsonStr ? JSON.parse(jsonStr) : null;
-  } catch (error) {
-    return null;
-  }
-};
-
 export const clearAuthStorage = async (): Promise<void> => {
   await removeToken();
   try {

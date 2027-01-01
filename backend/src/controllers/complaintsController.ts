@@ -269,7 +269,7 @@ export const submitFeedback = async (req: AuthRequest, res: Response): Promise<v
     }
 
     // Ownership check
-    if (req.resident && !complaint.resident.equals(req.resident._id)) {
+    if (!req.resident || !complaint.resident.equals(req.resident._id)) {
       res.status(403).json({ success: false, message: 'Access denied: You cannot rate this complaint.' });
       return;
     }

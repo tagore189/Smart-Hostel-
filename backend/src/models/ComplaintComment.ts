@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IComplaintComment extends Document {
@@ -20,4 +21,5 @@ const ComplaintCommentSchema = new Schema<IComplaintComment>(
   { timestamps: true }
 );
 
+scoped(ComplaintCommentSchema);
 export const ComplaintComment = mongoose.model<IComplaintComment>('ComplaintComment', ComplaintCommentSchema);

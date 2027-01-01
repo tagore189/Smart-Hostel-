@@ -73,15 +73,11 @@ export default function MessScreen() {
   });
 
   // Opt-out Query
-  const { data: optOutsData, refetch: refetchOptOuts } = useQuery({
+  const { error:loadError, data: optOutsData, refetch: refetchOptOuts } = useQuery({
     queryKey: ['mess-opt-outs'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/mess/opt-out');
+      const res = await api.get('/mess/opt-out');
         return (res.data || []) as OptOutItem[];
-      } catch {
-        return [];
-      }
     },
   });
 
@@ -174,6 +170,7 @@ export default function MessScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <AppHeader subtitle="Mess & Dining Menu" showBack />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
 
       {/* Day Selector Bar */}
       <View style={styles.daySelectorContainer}>
@@ -363,7 +360,7 @@ export default function MessScreen() {
             </View>
 
             <Text style={styles.modalDesc}>
-              Help us maintain authentic taste and high kitchen hygiene standards at SLG.
+              Help us maintain authentic taste and high kitchen hygiene standards in the hostel.
             </Text>
 
             {/* Overall Rating */}

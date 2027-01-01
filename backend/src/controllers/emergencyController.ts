@@ -1,3 +1,4 @@
+import {property} from '../config/scope';
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { EmergencyContact } from '../models/EmergencyContact';
@@ -10,7 +11,7 @@ import { User } from '../models/User';
 export const getEmergencyContacts = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const contacts = await EmergencyContact.find().sort({ priorityOrder: 1 });
-    const settings = await HostelSettings.findOne();
+    const settings = await HostelSettings.findOne({hostel:property()});
 
     // Family contact for resident
     let familyContact = null;
@@ -26,11 +27,11 @@ export const getEmergencyContacts = async (req: AuthRequest, res: Response): Pro
         familyContact,
         hostelLocation: {
           name: settings?.hostelName || 'SLG Luxury Ladies PG',
-          address: `${settings?.doorOrPlotNumber || 'Plot No. 142 & 143'}, ${settings?.streetName || 'Road No. 2, Phase 1'}, ${settings?.locality || 'KPHB / Kukatpally'}`,
+          address: [settings?.doorOrPlotNumber,settings?.streetName,settings?.locality].filter(Boolean).join(', '),
           city: settings?.city || 'Hyderabad',
           state: settings?.state || 'Telangana',
           pincode: settings?.pincode || '500072',
-          landmark: settings?.landmark || 'Near KPHB Metro Station & Forum Sujana Mall',
+          landmark: settings?.landmark || '',
         },
       },
     });
@@ -55,7 +56,7 @@ export const sendSilentWelfareAlert = async (req: AuthRequest, res: Response): P
       residentPhone: resident.phone,
       room: resident.room,
       roomNumber: resident.roomNumber,
-      floorNumber: resident.floorNumber || 2,
+      floorNumber: resident.floorNumber ?? 0,
       bedCode: resident.bedCode,
       type: 'SILENT_WELFARE',
       status: 'TRIGGERED',
@@ -80,7 +81,7 @@ export const sendSilentWelfareAlert = async (req: AuthRequest, res: Response): P
     });
 
     // Push notification to all Admin & Warden users
-    const wardensAndAdmins = await User.find({ role: { $in: ['WARDEN', 'ADMIN', 'SUPER_ADMIN'] } });
+    const wardensAndAdmins = await User.find({hostel:property(),isActive:true,$or:[{grants:{$exists:false}},{grants:'emergency'}], role: { $in: ['WARDEN', 'ADMIN', 'SUPER_ADMIN'] } });
     for (const admin of wardensAndAdmins) {
       await createNotification({
         recipientId: admin._id,
@@ -93,7 +94,7 @@ export const sendSilentWelfareAlert = async (req: AuthRequest, res: Response): P
 
     res.status(201).json({
       success: true,
-      message: 'Your emergency alert has been recorded and hostel management has been notified.',
+      message: 'Alert recorded. Staff acknowledgement is pending. Call directly if you need immediate assistance.',
       data: alert,
     });
   } catch (error: any) {

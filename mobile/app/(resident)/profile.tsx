@@ -21,7 +21,7 @@ export default function ProfileScreen() {
   const handleLogout = () => {
     Alert.alert(
       'Sign Out',
-      'Are you sure you want to sign out of SLG Luxury PG?',
+      'Sign out of your hostel account?',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Sign Out', style: 'destructive', onPress: signOut },
@@ -50,10 +50,10 @@ export default function ProfileScreen() {
     {
       title: 'Hostel',
       items: [
-        { icon: 'business-outline' as const, label: 'Name', value: APP_CONFIG.appName },
-        { icon: 'location-outline' as const, label: 'Location', value: APP_CONFIG.location },
-        { icon: 'call-outline' as const, label: 'Warden', value: APP_CONFIG.wardenPhone },
-        { icon: 'mail-outline' as const, label: 'Support', value: APP_CONFIG.supportEmail },
+        { icon: 'business-outline' as const, label: 'Name', value: user?.settings?.hostelName||APP_CONFIG.appName },
+        { icon: 'location-outline' as const, label: 'Location', value: user?.settings?.locality||APP_CONFIG.location },
+        { icon: 'call-outline' as const, label: 'Warden', value: user?.settings?.phoneWarden||'Not configured' },
+        { icon: 'mail-outline' as const, label: 'Support', value: user?.settings?.emailContact||'Not configured' },
       ],
     },
   ];
@@ -105,11 +105,11 @@ export default function ProfileScreen() {
           </View>
         ))}
 
-        {/* App Info */}
+        <Card><Text style={styles.sectionTitle}>House rules</Text>{user?.settings?.rules?.map((v:string,i:number)=><Text key={i} style={styles.rowValue}>{i+1}. {v}</Text>)}</Card>
         <Card variant="outlined" style={styles.appInfoCard}>
           <View style={styles.appInfoRow}>
             <Ionicons name="information-circle-outline" size={18} color={Colors.textMuted} />
-            <Text style={styles.appInfoText}>SLG Luxury Ladies PG · v1.0.0</Text>
+            <Text style={styles.appInfoText}>{user?.settings?.hostelName} · v1.0.0</Text>
           </View>
         </Card>
 

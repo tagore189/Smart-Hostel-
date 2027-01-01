@@ -8,6 +8,11 @@ export interface IUser extends Document {
   email: string;
   phone: string;
   passwordHash: string;
+  hostel?: string | null;
+  version: number;
+  grants?: string[];
+  recoveryRequested?: Date;
+  temporaryUntil?: Date;
   role: UserRole;
   avatarUrl?: string;
   isActive: boolean;
@@ -24,6 +29,10 @@ const UserSchema = new Schema<IUser>(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
     phone: { type: String, required: true, unique: true, trim: true },
+    hostel: {type:String,default:null,index:true},
+    version: {type:Number,default:0},
+    grants: {type:[String],default:undefined},
+    temporaryUntil: Date, recoveryRequested: Date,
     passwordHash: { type: String, required: true },
     role: {
       type: String,

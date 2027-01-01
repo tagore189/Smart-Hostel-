@@ -12,6 +12,7 @@ export const getNotices = async (req: AuthRequest, res: Response): Promise<void>
       filter.category = category as NoticeCategory;
     }
 
+    if(req.user?.role==='RESIDENT' && !req.resident){res.status(403).json({success:false});return;}
     // Filter by audience if resident
     if (req.user?.role === 'RESIDENT' && req.resident) {
       filter.$or = [

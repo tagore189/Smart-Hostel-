@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface INoticeRead extends Document {
@@ -17,4 +18,5 @@ const NoticeReadSchema = new Schema<INoticeRead>(
 
 NoticeReadSchema.index({ notice: 1, user: 1 }, { unique: true });
 
+scoped(NoticeReadSchema);
 export const NoticeRead = mongoose.model<INoticeRead>('NoticeRead', NoticeReadSchema);

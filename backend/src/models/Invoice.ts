@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IInvoiceItem {
@@ -35,4 +36,5 @@ const InvoiceSchema = new Schema<IInvoice>(
   { timestamps: true }
 );
 
+scoped(InvoiceSchema);
 export const Invoice = mongoose.model<IInvoice>('Invoice', InvoiceSchema);

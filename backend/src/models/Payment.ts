@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type PaymentStatus = 'PAID' | 'PENDING' | 'OVERDUE' | 'FAILED' | 'REFUNDED';
@@ -56,4 +57,5 @@ const PaymentSchema = new Schema<IPayment>(
   { timestamps: true }
 );
 
+scoped(PaymentSchema);
 export const Payment = mongoose.model<IPayment>('Payment', PaymentSchema);

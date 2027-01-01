@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type EmergencyResponderRole =
@@ -36,6 +37,7 @@ const EmergencyContactSchema = new Schema<IEmergencyContactModel>(
   { timestamps: true }
 );
 
+scoped(EmergencyContactSchema);
 export const EmergencyContact = mongoose.model<IEmergencyContactModel>(
   'EmergencyContact',
   EmergencyContactSchema

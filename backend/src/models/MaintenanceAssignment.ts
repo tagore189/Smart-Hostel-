@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IMaintenanceAssignment extends Document {
@@ -29,6 +30,7 @@ const MaintenanceAssignmentSchema = new Schema<IMaintenanceAssignment>(
   { timestamps: true }
 );
 
+scoped(MaintenanceAssignmentSchema);
 export const MaintenanceAssignment = mongoose.model<IMaintenanceAssignment>(
   'MaintenanceAssignment',
   MaintenanceAssignmentSchema

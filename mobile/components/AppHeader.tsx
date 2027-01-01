@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import {useAuth} from '../app/_layout';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Theme';
@@ -19,7 +20,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   avatarUrl,
   showNotification = false,
 }) => {
-  const router = useRouter();
+  const router = useRouter();const {user}=useAuth();
 
   return (
     <View style={styles.headerContainer}>
@@ -41,7 +42,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         )}
         <View style={styles.textContainer}>
           <Text style={styles.brandTitle} numberOfLines={1}>
-            {title}
+            {user?.settings?.hostelName||title}
           </Text>
           <Text style={styles.subtitle} numberOfLines={1}>
             {subtitle}
@@ -52,7 +53,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <View style={styles.rightSection}>
         <TouchableOpacity
           style={styles.avatarButton}
-          onPress={() => router.push('/(resident)/profile')}
+          onPress={() => router.push(user?.role==='RESIDENT'?'/(resident)/profile':'/(admin)/more')}
           activeOpacity={0.8}
         >
           {avatarUrl ? (

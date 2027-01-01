@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type NotificationType =
@@ -41,4 +42,5 @@ const NotificationSchema = new Schema<INotification>(
   { timestamps: true }
 );
 
+scoped(NotificationSchema);
 export const Notification = mongoose.model<INotification>('Notification', NotificationSchema);

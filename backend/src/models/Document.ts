@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type DocumentType =
@@ -38,4 +39,5 @@ const DocumentSchema = new Schema<IDocument>(
   { timestamps: true }
 );
 
+scoped(DocumentSchema);
 export const ResidentDocument = mongoose.model<IDocument>('Document', DocumentSchema);

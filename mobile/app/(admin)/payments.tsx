@@ -32,8 +32,8 @@ export default function AdminPaymentsScreen() {
   // Record Payment Modal State
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
   const [recordResidentId, setRecordResidentId] = useState('');
-  const [recordAmount, setRecordAmount] = useState('8000');
-  const [recordMonth, setRecordMonth] = useState('September 2026');
+  const [recordAmount, setRecordAmount] = useState('');
+  const [recordMonth, setRecordMonth] = useState(new Date().toLocaleString('en-IN',{month:'long',year:'numeric'}));
   const [recordMethod, setRecordMethod] = useState<'Cash' | 'UPI' | 'Bank Transfer'>('UPI');
   const [recordTxnId, setRecordTxnId] = useState('');
   const [recordNotes, setRecordNotes] = useState('');
@@ -373,7 +373,7 @@ export default function AdminPaymentsScreen() {
                 style={styles.modalInput}
                 value={recordMonth}
                 onChangeText={setRecordMonth}
-                placeholder="e.g. September 2026"
+                placeholder="Month and year"
               />
 
               <Text style={styles.inputLabel}>Payment Method</Text>
@@ -490,7 +490,7 @@ export default function AdminPaymentsScreen() {
 
                 <View style={styles.verifiedNotice}>
                   <Ionicons name={selectedPayment.status === 'PAID' ? 'shield-checkmark' : 'time'} size={16} color={selectedPayment.status === 'PAID' ? '#059669' : '#D97706'} />
-                  <Text style={styles.verifiedText}>{selectedPayment.status === 'PAID' ? 'SLG Luxury Ladies PG · Verified Payment' : 'Reference awaiting staff verification; no receipt has been issued.'}</Text>
+                  <Text style={styles.verifiedText}>{selectedPayment.status === 'PAID' ? 'Verified payment' : 'Reference awaiting staff verification; no receipt has been issued.'}</Text>
                 </View>
                 {selectedPayment.status === 'PENDING' && (
                   <TouchableOpacity

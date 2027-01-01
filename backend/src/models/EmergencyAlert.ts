@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type AlertType = 'SILENT_WELFARE' | 'SOS_CALL' | 'MEDICAL' | 'SECURITY' | 'FIRE';
@@ -58,4 +59,5 @@ const EmergencyAlertSchema = new Schema<IEmergencyAlert>(
   { timestamps: true }
 );
 
+scoped(EmergencyAlertSchema);
 export const EmergencyAlert = mongoose.model<IEmergencyAlert>('EmergencyAlert', EmergencyAlertSchema);

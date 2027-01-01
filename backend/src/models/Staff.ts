@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type StaffDepartment = 'Security' | 'Maintenance' | 'Housekeeping' | 'Kitchen' | 'Administration';
@@ -32,4 +33,5 @@ const StaffSchema = new Schema<IStaff>(
   { timestamps: true }
 );
 
+scoped(StaffSchema);
 export const Staff = mongoose.model<IStaff>('Staff', StaffSchema);

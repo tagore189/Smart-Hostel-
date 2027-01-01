@@ -1,72 +1,46 @@
 import { Server as HttpServer } from 'http';
-import { Server as SocketIOServer, Socket } from 'socket.io';
+import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
+import { User } from '../models/User';
+import { property } from '../config/scope';
 
-let io: SocketIOServer | null = null;
-
-export const initSocket = (server: HttpServer): SocketIOServer => {
-  io = new SocketIOServer(server, {
-    cors: {
-      origin: '*',
-      methods: ['GET', 'POST'],
-    },
-  });
-
-  io.use((socket: Socket, next) => {
-    const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.split(' ')[1];
-    if (!token) {
-      return next(); // Allow anonymous connection or authenticate later
-    }
+let io: Server | null = null;
+export function initSocket(server: HttpServer) {
+  io = new Server(server, { cors: { origin: env.CLIENT_URL } });
+  io.use(async (socket, next) => {
     try {
-      const decoded = jwt.verify(token, env.JWT_SECRET) as any;
-      (socket as any).user = decoded;
-      socket.join(`user:${decoded.id}`);
-      if (['SUPER_ADMIN', 'ADMIN', 'WARDEN'].includes(decoded.role)) {
-        socket.join('admin-room');
-        socket.join('emergency-room');
-      }
+      const c = jwt.verify(socket.handshake.auth?.token, env.JWT_SECRET, {
+        algorithms: ['HS256'],
+      }) as jwt.JwtPayload;
+      const u = await User.findById(c.id);
+      if (!u?.isActive || u.version !== c.version || u.mustChangePassword || !c.exp) throw new Error();
+      socket.data = {
+        id: String(u._id),
+        admin:
+          ['ADMIN', 'WARDEN', 'SUPER_ADMIN'].includes(u.role) &&
+          (!u.grants || u.grants.includes('emergency')),
+        hostel: u.hostel,
+        exp: c.exp,
+      };
       next();
-    } catch (err) {
-      next();
+    } catch {
+      next(new Error('Sign in required'));
     }
   });
-
-  io.on('connection', (socket: Socket) => {
-    const user = (socket as any).user;
-    console.log(`[Socket] Client connected: ${socket.id} (User: ${user?.id || 'guest'})`);
-
-    socket.on('join-room', (room: string) => {
-      socket.join(room);
-    });
-
-    socket.on('disconnect', () => {
-      console.log(`[Socket] Client disconnected: ${socket.id}`);
-    });
+  io.on('connection', (s) => {
+    s.join('user:' + s.data.id);
+    if (s.data.admin) s.join('admin:' + (s.data.hostel ?? 'primary'));
+    const timer = setTimeout(() => s.disconnect(true), Math.min(2147483647, s.data.exp * 1000 - Date.now()));
+    s.once('disconnect', () => clearTimeout(timer));
   });
-
   return io;
-};
-
-export const getIO = (): SocketIOServer | null => io;
-
-export const emitEmergencyAlert = (alertData: any) => {
-  if (io) {
-    console.log('[Socket] Broadcasting EMERGENCY ALERT to emergency-room & admin-room:', alertData.type);
-    io.to('emergency-room').emit('emergency:alert', alertData);
-    io.to('admin-room').emit('emergency:alert', alertData);
-    io.emit('emergency:broadcast', alertData); // Also broadcast to entire namespace for high safety
-  }
-};
-
-export const emitToUser = (userId: string, event: string, data: any) => {
-  if (io) {
-    io.to(`user:${userId}`).emit(event, data);
-  }
-};
-
-export const emitToAdmins = (event: string, data: any) => {
-  if (io) {
-    io.to('admin-room').emit(event, data);
-  }
-};
+}
+export const getIO = () => io;
+export const revokeSockets = (id: string) => io?.in('user:' + id).disconnectSockets(true);
+// Invalidate only. Clients must pass current HTTP authorization to read details.
+export const emitToAdmins = (event: string, _data: unknown) =>
+  io?.to('admin:' + (property() ?? 'primary')).emit(event, { refresh: true });
+export const emitEmergencyAlert = (data: unknown) => emitToAdmins('emergency:alert', data);
+export const emitToUser = (id: string, event: string, _data: unknown) =>
+  io?.to('user:' + id).emit(event, { refresh: true });

@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IBuilding extends Document {
@@ -23,4 +24,5 @@ const BuildingSchema = new Schema<IBuilding>(
   { timestamps: true }
 );
 
+scoped(BuildingSchema);
 export const Building = mongoose.model<IBuilding>('Building', BuildingSchema);

@@ -26,15 +26,11 @@ export default function EmergencyScreen() {
   const [alertSuccess, setAlertSuccess] = useState(false);
 
   // Fetch Emergency Contacts
-  const { data: contactsData, isLoading } = useQuery({
+  const { error:loadError, data: contactsData, isLoading } = useQuery({
     queryKey: ['emergencyContacts'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/emergency/contacts');
+      const res = await api.get('/emergency/contacts');
         return res.data || null;
-      } catch {
-        return null;
-      }
     },
   });
 
@@ -64,7 +60,7 @@ export default function EmergencyScreen() {
     onSuccess: (res: any) => {
       setAlertSuccess(true);
       Alert.alert(
-        '🚨 Silent Alert Dispatched',
+        'Welfare request recorded',
         res.message ||
           'Hostel management has received your alert. If you are in immediate danger, call local emergency services.'
       );
@@ -91,11 +87,11 @@ export default function EmergencyScreen() {
 
   const handleCall = async (phone: string, name: string) => {
     try {
-      await api.post('/emergency/sos-action', {
+      void api.post('/emergency/sos-action', {
         actionType: 'CALL',
         contactName: name,
-        contactPhone: phone,
-      });
+        phone,
+      }).catch(()=>{});
     } catch {
       // Non-blocking telemetry
     }
@@ -106,15 +102,18 @@ export default function EmergencyScreen() {
   };
 
   const hostelLocation = contactsData?.hostelLocation || {
-    name: APP_CONFIG.appName,
+    name: user?.settings?.hostelName||'',
     address: '',
-    city: 'KPHB / Kukatpally, Hyderabad',
-    pincode: APP_CONFIG.pincode,
+    city:user?.settings?.city||'',
+    pincode:user?.settings?.pincode||'',
     landmark: '',
     policeStation: '',
   };
 
-  const hostelResponders = contactsData?.hostelResponders || [];
+  const hostelResponders = contactsData?.hostelResponders || [
+     {name:'Warden',phone:user?.settings?.phoneWarden,role:'WARDEN'},
+     {name:'Security',phone:user?.settings?.phoneSecurity,role:'SECURITY_DESK'}
+   ].filter(c=>c.phone);
 
   const nationalHelplines = contactsData?.nationalHelplines || [];
 
@@ -122,7 +121,8 @@ export default function EmergencyScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AppHeader title="Safety & Emergency" subtitle="24/7 Resident Protection Desk" />
+      <AppHeader title="Safety & Emergency" subtitle="Hostel emergency contacts" />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -145,13 +145,13 @@ export default function EmergencyScreen() {
               <>
                 <Ionicons name="shield-half" size={48} color="#FFFFFF" />
                 <Text style={styles.sosText}>SILENT SOS</Text>
-                <Text style={styles.sosSubtext}>Tap to Dispatch Warden</Text>
+                <Text style={styles.sosSubtext}>Request a welfare check</Text>
               </>
             )}
           </TouchableOpacity>
 
           <Text style={styles.sosDisclaimer}>
-            Discreetly notifies configured hostel responders with your registered room (
+            Sends your request and registered room to the hostel office (
             {resident?.roomNumber || 'unassigned'}). No loud sirens on your device.
           </Text>
 
@@ -159,7 +159,7 @@ export default function EmergencyScreen() {
             <View style={styles.alertSuccessBadge}>
               <Ionicons name="checkmark-circle" size={18} color="#059669" />
               <Text style={styles.alertSuccessText}>
-                Active Alert Dispatched to SLG Security Command
+                Recorded · Waiting for staff acknowledgement
               </Text>
             </View>
           )}
@@ -176,7 +176,7 @@ export default function EmergencyScreen() {
               <Text style={styles.roomBannerValue}>
                 Room {resident?.roomNumber || 'unassigned'} · Bed {resident?.bedCode || 'unassigned'}
               </Text>
-              <Text style={styles.roomBannerSub}>{resident?.floorNumber ? `Floor ${resident.floorNumber}` : 'Floor unassigned'} · {resident?.wing || 'Wing unassigned'} · SLG Luxury Ladies PG</Text>
+              <Text style={styles.roomBannerSub}>{resident?.floorNumber != null ? `Floor ${resident.floorNumber}` : 'Floor unassigned'} · {resident?.wing || 'Wing unassigned'} · {user?.settings?.hostelName}</Text>
             </View>
           </View>
         </Card>

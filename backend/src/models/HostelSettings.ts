@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IHostelSettings extends Document {
+  hostel?: string|null;
   hostelName: string;
   tagline: string;
   doorOrPlotNumber: string;
@@ -25,20 +26,21 @@ export interface IHostelSettings extends Document {
 
 const HostelSettingsSchema = new Schema<IHostelSettings>(
   {
+    hostel: {type:String,default:null,unique:true},
     hostelName: { type: String, default: 'SLG Luxury Ladies PG', required: true },
     tagline: { type: String, default: 'Premium & Secure Coliving for Women' },
-    doorOrPlotNumber: { type: String, default: 'Plot No. 142 & 143' },
-    streetName: { type: String, default: 'Road No. 2, Phase 1' },
+    doorOrPlotNumber: { type: String, default: '' },
+    streetName: { type: String, default: '' },
     locality: { type: String, default: 'KPHB / Kukatpally', required: true },
-    landmark: { type: String, default: 'Near KPHB Metro Station & Forum Sujana Mall' },
+    landmark: { type: String, default: '' },
     city: { type: String, default: 'Hyderabad', required: true },
     state: { type: String, default: 'Telangana', required: true },
     pincode: { type: String, default: '500072' },
     country: { type: String, default: 'India' },
-    phonePrimary: { type: String, default: '+91 98765 43210' },
-    phoneWarden: { type: String, default: '+91 98765 43210' },
-    phoneSecurity: { type: String, default: '+91 98765 43211' },
-    emailContact: { type: String, default: 'support@slgluxurypg.com' },
+    phonePrimary: { type: String, default: '' },
+    phoneWarden: { type: String, default: '' },
+    phoneSecurity: { type: String, default: '' },
+    emailContact: { type: String, default: '' },
     standardMonthlyRent: { type: Number, default: 8000 },
     securityDepositAmount: { type: Number, default: 10000 },
     breakfastTiming: { type: String, default: '8:00 AM – 10:00 AM' },

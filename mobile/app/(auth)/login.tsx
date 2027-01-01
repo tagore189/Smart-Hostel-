@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors, Typography, BorderRadius, Spacing } from '../../constants/Theme';
+import {api} from '../../services/api';
 import { useAuth } from '../_layout';
 
 export default function LoginScreen() {
@@ -145,7 +146,11 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Login Button */}
+            <TouchableOpacity style={{paddingVertical:14,alignSelf:'flex-end'}} onPress={async()=>{
+ if(!identifier.trim())return Alert.alert('Enter your email or phone first');
+ try{const result=await api.post('/auth/forgot',{identifier});Alert.alert('Password recovery',result.message)}
+ catch(e:any){Alert.alert('Request failed',e.message)}
+ }}><Text style={{color:Colors.primary,fontWeight:'700'}}>Forgot password?</Text></TouchableOpacity>
             <TouchableOpacity
               style={[styles.loginButton, loading && styles.loginButtonDisabled]}
               onPress={handleLogin}

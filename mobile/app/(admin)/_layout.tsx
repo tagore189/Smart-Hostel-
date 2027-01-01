@@ -2,9 +2,12 @@ import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/Theme';
+import {useAuth} from '../_layout';
 import { Platform } from 'react-native';
 
 export default function AdminLayout() {
+  const {user}=useAuth();
+  const allowed=(area:string)=>!user?.grants||user.grants.includes(area);
   return (
     <Tabs
       screenOptions={{
@@ -43,7 +46,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="residents"
         options={{
-          title: 'Residents',
+          title: 'Residents',...(!allowed('residents')?{href:null}:{}),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="people" size={size} color={color} />
           ),
@@ -52,7 +55,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="rooms"
         options={{
-          title: 'Floors & Rooms',
+          title: 'Floors & Rooms',...(!allowed('rooms')?{href:null}:{}),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="business" size={size} color={color} />
           ),
@@ -61,7 +64,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="complaints"
         options={{
-          title: 'Complaints',
+          title: 'Complaints',...(!allowed('complaints')?{href:null}:{}),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="construct" size={size} color={color} />
           ),
@@ -77,7 +80,8 @@ export default function AdminLayout() {
         }}
       />
 
-      {/* Hidden screens accessible via router.push() */}
+      <Tabs.Screen name="owner" options={{href:null}}/>
+      <Tabs.Screen name="reports" options={{href:null}}/>
       <Tabs.Screen name="payments" options={{ href: null }} />
       <Tabs.Screen name="notices" options={{ href: null }} />
       <Tabs.Screen name="mess" options={{ href: null }} />

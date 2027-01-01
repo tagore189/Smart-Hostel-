@@ -1,5 +1,6 @@
+import {property} from '../config/scope';
 import { Response } from 'express';
-import bcrypt from 'bcryptjs';
+
 import { randomBytes } from 'crypto';
 import { AuthRequest } from '../middleware/auth';
 import { Resident } from '../models/Resident';
@@ -38,7 +39,7 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
       Bed.countDocuments({ status: 'MAINTENANCE' }),
       Complaint.countDocuments({ status: { $in: ['NEW', 'SUBMITTED', 'ASSIGNED', 'IN_PROGRESS'] } }),
       EmergencyAlert.countDocuments({ status: { $in: ['TRIGGERED', 'ACKNOWLEDGED', 'IN_PROGRESS'] } }),
-      EmergencyAlert.find().sort({ createdAt: -1 }).limit(5),
+      EmergencyAlert.find({status:{$in:['TRIGGERED','ACKNOWLEDGED','IN_PROGRESS']}}).sort({ createdAt: -1 }).limit(5),
       Resident.find({ status: 'ACTIVE' }).select('monthlyRent'),
       Room.countDocuments({ isActive: true }),
     ]);
@@ -51,7 +52,7 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
     const paidResidentCount = new Set(paidMonthPayments.map((payment) => payment.resident.toString())).size;
     const feesPendingAmount = Math.max(0, feesExpectedAmount - feesCollectedAmount);
 
-    const totalBeds = occupiedBeds + availableBeds + maintenanceBeds;
+    const totalBeds=await Bed.countDocuments();
     const occupancyRate = totalBeds > 0 ? Math.round((occupiedBeds / totalBeds) * 100) : 0;
 
     res.json({
@@ -76,7 +77,7 @@ export const getDashboardStats = async (req: AuthRequest, res: Response): Promis
         pendingPayments: Math.max(0, totalResidents - paidResidentCount),
         openComplaints,
         emergencyAlerts: emergencyAlertsCount,
-        recentAlerts,
+        recentAlerts:req.user?.grants&&!req.user.grants.includes('emergency')?[]:recentAlerts,
       },
     });
   } catch (error: any) {
@@ -93,20 +94,23 @@ export const getAdminResidents = async (req: AuthRequest, res: Response): Promis
     if (status === 'INACTIVE') filter.status = { $in: ['PENDING', 'VACATED'] };
     else if (status && status !== 'ALL') filter.status = status;
     if (floor && floor !== 'ALL') filter.floorNumber = Number(floor);
-    if (search) {
+    if (typeof search==='string' && search) {
+      const literal=search.slice(0,80).replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { phone: { $regex: search, $options: 'i' } },
-        { roomNumber: { $regex: search, $options: 'i' } },
+        { name: { $regex: literal, $options: 'i' } },
+        { phone: { $regex: literal, $options: 'i' } },
+        { roomNumber: { $regex: literal, $options: 'i' } },
       ];
     }
 
-    const residents = await Resident.find(filter).sort({ roomNumber: 1, bedCode: 1 });
+    const page=Math.max(1,Math.floor(Number(req.query.page)||1));
+    const size=req.query.limit?Math.max(1,Math.min(100,Math.floor(Number(req.query.limit)||25))):0;
+    const residents = await Resident.find(filter).sort({ roomNumber: 1, bedCode: 1,_id:1 }).skip((page-1)*size).limit(size);
 
     // Populate current payment status for each resident
     const currentMonth = new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
     const residentIds = residents.map((r) => r._id);
-    const payments = await Payment.find({ resident: { $in: residentIds } }).sort({ createdAt: -1 });
+    const payments = await Payment.find({month:currentMonth,type:"RENT",resident: { $in: residentIds } }).sort({ createdAt: -1 });
 
     const paymentMap: Record<string, string> = {};
     payments.forEach((p) => {
@@ -116,8 +120,9 @@ export const getAdminResidents = async (req: AuthRequest, res: Response): Promis
       }
     });
 
+    const requests=await User.find({hostel:property(),role:'RESIDENT',recoveryRequested:{$exists:true}}).select('_id');
     const enriched = residents.map((r) => ({
-      ...r.toObject(),
+      ...r.toObject(),recoveryRequested:requests.some(u=>u._id.equals(r.user)),
       paymentStatus: paymentMap[r._id.toString()] || 'PENDING',
     }));
 
@@ -127,102 +132,6 @@ export const getAdminResidents = async (req: AuthRequest, res: Response): Promis
   }
 };
 
-export const createAdminResident = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const {
-      name,
-      phone,
-      email,
-      roomNumber,
-      bedCode,
-      floorNumber,
-      monthlyRent,
-      securityDeposit,
-      workOrCollege,
-      emergencyContactName,
-      emergencyContactRelation,
-      emergencyContactPhone,
-    } = req.body;
-
-    if (!name?.trim() || !phone?.trim() || !email?.trim() || !roomNumber?.trim()) {
-      res.status(400).json({ success: false, message: 'Name, phone, email, and room are required.' });
-      return;
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
-    const normalizedPhone = phone.trim();
-    const normalizedRoom = roomNumber.trim();
-    const normalizedBed = (bedCode || 'A').toUpperCase().trim();
-    const existing = await User.findOne({ $or: [{ email: normalizedEmail }, { phone: normalizedPhone }] });
-    if (existing) {
-      res.status(400).json({ success: false, message: 'User with this email or phone already exists.' });
-      return;
-    }
-
-    const room = await Room.findOne({ roomNumber: normalizedRoom, isActive: true });
-    if (!room) {
-      res.status(400).json({ success: false, message: 'Select an existing active room.' });
-      return;
-    }
-    const bed = await Bed.findOne({ room: room._id, bedCode: normalizedBed });
-    if (!bed || bed.status !== 'AVAILABLE') {
-      res.status(409).json({ success: false, message: 'The selected bed is unavailable.' });
-      return;
-    }
-
-    const temporaryPassword = randomBytes(12).toString('base64url');
-    const passwordHash = await bcrypt.hash(temporaryPassword, 12);
-
-    const user = await User.create({
-      name: name.trim(),
-      email: normalizedEmail,
-      phone: normalizedPhone,
-      passwordHash,
-      role: 'RESIDENT',
-      isActive: true,
-      mustChangePassword: true,
-    });
-
-    const floor = room.floorNumber;
-
-    const resident = await Resident.create({
-      user: user._id,
-      name: name.trim(),
-      phone: phone.trim(),
-      email: normalizedEmail,
-      roomNumber: normalizedRoom,
-      bedCode: normalizedBed,
-      floorNumber: floor,
-      wing: room.wing,
-      room: room._id,
-      bed: bed._id,
-      monthlyRent: Number(monthlyRent) || 8000,
-      securityDeposit: Number(securityDeposit) || 10000,
-      workOrCollege,
-      emergencyContact: {
-        name: emergencyContactName || '',
-        relation: emergencyContactRelation || '',
-        phone: emergencyContactPhone || '',
-      },
-      status: 'ACTIVE',
-      joiningDate: new Date(),
-    });
-
-    bed.status = 'OCCUPIED';
-    bed.currentResident = resident._id;
-    await bed.save();
-
-    res.status(201).json({
-      success: true,
-      message: `Resident ${name.trim()} registered successfully. Share the temporary password securely and ask the resident to change it.`,
-      data: { resident, temporaryPassword },
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// ─── 3. Floors & Rooms Management (Section 19) ────────────────────────────
 export const getAdminFloors = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const allRooms = await Room.find().sort({ floorNumber: 1, roomNumber: 1 });
@@ -230,10 +139,10 @@ export const getAdminFloors = async (req: AuthRequest, res: Response): Promise<v
     const allResidents = await Resident.find({ status: 'ACTIVE' });
 
     // Group by floorNumber
-    const floorNumbers = Array.from(new Set(allRooms.map((r) => r.floorNumber))).sort((a, b) => a - b);
+    const floors=await Floor.find().sort({floorNumber:1});
 
     // Compute floor summaries
-    const floorsData = floorNumbers.map((fl) => {
+    const floorsData = floors.map((floor) => { const fl=floor.floorNumber;
       const roomsOnFloor = allRooms.filter((r) => r.floorNumber === fl);
       const roomNumbers = roomsOnFloor.map((r) => r.roomNumber);
       const bedsOnFloor = allBeds.filter((b) => roomNumbers.includes(b.roomNumber));
@@ -260,7 +169,7 @@ export const getAdminFloors = async (req: AuthRequest, res: Response): Promise<v
 
       return {
         floorNumber: fl,
-        name: `${fl === 1 ? '1st' : fl === 2 ? '2nd' : fl === 3 ? '3rd' : `${fl}th`} Floor`,
+        name:floor.name,_id:floor._id,
         totalRooms: roomsOnFloor.length,
         totalBeds: bedsOnFloor.length,
         occupiedBeds: occupiedCount,
@@ -286,7 +195,7 @@ export const getAdminRooms = async (req: AuthRequest, res: Response): Promise<vo
     const beds = await Bed.find().populate('currentResident', 'name phone status monthlyRent');
 
     // Get current payments to enrich each resident's payment status (PAID / PENDING)
-    const payments = await Payment.find().sort({ createdAt: -1 });
+    const payments = await Payment.find({month:new Date().toLocaleString("en-IN",{month:"long",year:"numeric"}),type:"RENT"}).sort({ createdAt: -1 });
     const paymentMap: Record<string, string> = {};
     payments.forEach((p) => {
       const resId = p.resident?.toString();
@@ -318,96 +227,6 @@ export const getAdminRooms = async (req: AuthRequest, res: Response): Promise<vo
   }
 };
 
-export const assignBedResident = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { roomNumber, bedCode, residentId } = req.body;
-    if (!roomNumber || !bedCode || !residentId) {
-      res.status(400).json({ success: false, message: 'roomNumber, bedCode, and residentId are required.' });
-      return;
-    }
-
-    const resident = await Resident.findById(residentId);
-    if (!resident) {
-      res.status(404).json({ success: false, message: 'Resident not found' });
-      return;
-    }
-
-    const room = await Room.findOne({ roomNumber, isActive: true });
-    const targetBed = room ? await Bed.findOne({ room: room._id, bedCode }) : null;
-    if (!room || !targetBed) {
-      res.status(404).json({ success: false, message: 'Active room and bed were not found.' });
-      return;
-    }
-    if (targetBed.status !== 'AVAILABLE' && !targetBed.currentResident?.equals(resident._id)) {
-      res.status(409).json({ success: false, message: 'That bed is already occupied or unavailable.' });
-      return;
-    }
-
-    const previousBed = await Bed.findOne({ currentResident: resident._id });
-    if (previousBed && !previousBed._id.equals(targetBed._id)) {
-      previousBed.status = 'AVAILABLE';
-      previousBed.currentResident = undefined;
-      await previousBed.save();
-    }
-
-    targetBed.status = 'OCCUPIED';
-    targetBed.currentResident = resident._id;
-    await targetBed.save();
-
-    // Update resident assignment
-    resident.roomNumber = roomNumber;
-    resident.bedCode = bedCode;
-    resident.floorNumber = room.floorNumber;
-    resident.room = room._id;
-    resident.bed = targetBed._id;
-    resident.status = 'ACTIVE';
-    resident.checkedIn = true;
-    await resident.save();
-    await User.updateOne({ _id: resident.user }, { isActive: true });
-
-    res.json({
-      success: true,
-      message: `Bed ${bedCode} in Room ${roomNumber} assigned to ${resident.name}.`,
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-export const vacateBedResident = async (req: AuthRequest, res: Response): Promise<void> => {
-  try {
-    const { roomNumber, bedCode } = req.body;
-    const bed = await Bed.findOne({ roomNumber, bedCode });
-    if (!bed) {
-      res.status(404).json({ success: false, message: 'Bed not found' });
-      return;
-    }
-
-    if (bed.currentResident) {
-      const resident = await Resident.findById(bed.currentResident);
-      if (resident) {
-        resident.status = 'VACATED';
-        resident.checkedIn = false;
-        resident.bed = undefined;
-        await resident.save();
-        await User.updateOne({ _id: resident.user }, { isActive: false });
-      }
-    }
-
-    bed.status = 'AVAILABLE';
-    bed.currentResident = undefined;
-    await bed.save();
-
-    res.json({
-      success: true,
-      message: `Bed ${bedCode} in Room ${roomNumber} is now marked vacant.`,
-    });
-  } catch (error: any) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-};
-
-// ─── 4. Payments Management (Section 20) ──────────────────────────────────
 export const getAdminPaymentStats = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const { month } = req.query;
@@ -448,12 +267,13 @@ export const getAdminPayments = async (req: AuthRequest, res: Response): Promise
 
     if (status && status !== 'ALL') filter.status = status;
     if (month && month !== 'ALL') filter.month = month;
-    if (search) {
+    if (typeof search==='string' && search) {
+      const literal=search.slice(0,80).replace(/[.*+?^$(){}|[\]\\]/g,'\\$&');
       filter.$or = [
-        { residentName: { $regex: search, $options: 'i' } },
-        { roomNumber: { $regex: search, $options: 'i' } },
-        { receiptNumber: { $regex: search, $options: 'i' } },
-        { transactionId: { $regex: search, $options: 'i' } },
+        { residentName: { $regex: literal, $options: 'i' } },
+        { roomNumber: { $regex: literal, $options: 'i' } },
+        { receiptNumber: { $regex: literal, $options: 'i' } },
+        { transactionId: { $regex: literal, $options: 'i' } },
       ];
     }
 
