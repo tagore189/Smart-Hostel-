@@ -1,3 +1,4 @@
+import {Desk} from '../../components/Experience';
 import React, { useState, useRef } from 'react';
 import {
   View,
@@ -93,7 +94,7 @@ export default function LoginScreen() {
             </View>
           </Animated.View>
 
-          <Animated.View
+          <Desk/><Animated.View
             style={[
               styles.formCard,
               { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },

@@ -1,3 +1,4 @@
+import {Ticket} from '../../components/Work';
 import React, { useState } from 'react';
 import {
   View,
@@ -21,7 +22,7 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { api } from '../../services/api';
 import { LoadingView, EmptyView, ErrorView } from '../../components/StateViews';
 
-const STATUS_FILTERS = ['ALL', 'SUBMITTED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
+const STATUS_FILTERS = ['ALL','NEW','ASSIGNED', 'SUBMITTED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const;
 
 export default function AdminComplaintsScreen() {
   const queryClient = useQueryClient();
@@ -235,15 +236,7 @@ export default function AdminComplaintsScreen() {
                   ))}
                 </View>
 
-                <Text style={styles.fieldLabel}>Assign Staff (Optional)</Text>
-                <TextInput
-                  style={styles.inputField}
-                  placeholder="e.g. Electrician Suresh / Plumber Raju"
-                  placeholderTextColor={Colors.textMuted}
-                  value={staffName}
-                  onChangeText={setStaffName}
-                />
-
+                <Ticket id={selectedComplaint._id}/>
                 <Text style={styles.fieldLabel}>Resolution / Warden Note</Text>
                 <TextInput
                   style={[styles.inputField, { height: 75, textAlignVertical: 'top' }]}

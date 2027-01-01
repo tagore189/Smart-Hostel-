@@ -16,6 +16,7 @@ export default function Index() {
   }
 
   if (user) {
+    if(user.role==='STAFF')return <Redirect href={'/duty' as any}/>;
     const isAdmin = ['ADMIN', 'WARDEN', 'SUPER_ADMIN'].includes(user.role);
     if (isAdmin) {
       return <Redirect href={'/(admin)/dashboard' as any} />;

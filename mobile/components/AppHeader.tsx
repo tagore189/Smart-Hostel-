@@ -1,3 +1,4 @@
+import {useDisplay} from './Experience';
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import {useAuth} from '../app/_layout';
@@ -20,10 +21,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   avatarUrl,
   showNotification = false,
 }) => {
-  const router = useRouter();const {user}=useAuth();
+  const {open,count,dark,t}=useDisplay();const router = useRouter();const {user}=useAuth();
 
   return (
-    <View style={styles.headerContainer}>
+    <View style={[styles.headerContainer,dark&&{backgroundColor:"#211937"}]}>
       <View style={styles.leftSection}>
         {showBack ? (
           <TouchableOpacity
@@ -44,16 +45,20 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           <Text style={styles.brandTitle} numberOfLines={1}>
             {user?.settings?.hostelName||title}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
+          <Text style={[styles.subtitle,dark&&{color:"white"}]} numberOfLines={1}>
+            {t(subtitle)}
           </Text>
         </View>
       </View>
 
       <View style={styles.rightSection}>
+ <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("Inbox")+" "+count} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}} onPress={open}>
+ <Ionicons name="notifications-outline" color={dark?'white':Colors.text} size={23}/>
+ {count>0&&<Text style={{position:'absolute',right:0,top:0,color:'white',backgroundColor:'#b5184d',borderRadius:12,paddingHorizontal:5,fontSize:12}}>{count}</Text>}
+ </TouchableOpacity>
         <TouchableOpacity
           style={styles.avatarButton}
-          onPress={() => router.push(user?.role==='RESIDENT'?'/(resident)/profile':'/(admin)/more')}
+          onPress={() => user?.role==="STAFF"?open():router.push(user?.role==='RESIDENT'?'/(resident)/profile':'/(admin)/more')}
           activeOpacity={0.8}
         >
           {avatarUrl ? (

@@ -1,3 +1,5 @@
+import {Ticket,Choices} from '../../components/Work';
+import {Button} from '../../components/Office';
 import React, { useState } from 'react';
 import {
   View,
@@ -48,6 +50,7 @@ export default function ComplaintsScreen() {
   const [activeTab, setActiveTab] = useState<TabKey>('list');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [priority,setPriority]=useState('MEDIUM');
   const [category, setCategory] = useState('Room');
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
@@ -61,6 +64,13 @@ export default function ComplaintsScreen() {
     },
   });
 
+  const camera=async()=>{
+ try{
+ if(!(await ImagePicker.requestCameraPermissionsAsync()).granted)return Alert.alert('Camera permission required');
+ const result=await ImagePicker.launchCameraAsync({quality:0.55});
+ if(!result.canceled)await uploadFile({uri:result.assets[0].uri,name:'before.jpg',type:result.assets[0].mimeType||'image/jpeg'});
+ }catch(e:any){Alert.alert('Could not take photo',e.message)}
+ };
   // Pick Image or Video
   const handlePickMedia = async () => {
     try {
@@ -112,6 +122,7 @@ export default function ComplaintsScreen() {
 
   // Upload file helper
   const uploadFile = async (fileObj: { uri: string; name: string; type: string }) => {
+    if(attachments.length>=5)return Alert.alert('Maximum five attachments');
     setUploadingFile(true);
     try {
       const formData = new FormData();
@@ -144,7 +155,7 @@ export default function ComplaintsScreen() {
       return api.post('/complaints', {
         title,
         description,
-        category,
+        category,priority,
         attachments,
       });
     },
@@ -152,7 +163,7 @@ export default function ComplaintsScreen() {
       Alert.alert('Complaint Submitted', 'Your ticket has been logged and assigned to hostel management.');
       setTitle('');
       setDescription('');
-      setCategory('Room');
+      setCategory('Room');setPriority('MEDIUM');
       setAttachments([]);
       setActiveTab('list');
       queryClient.invalidateQueries({ queryKey: ['complaints'] });
@@ -325,7 +336,7 @@ export default function ComplaintsScreen() {
               numberOfLines={4}
             />
 
-            {/* Attachments Section (Section 12) */}
+            <Text style={styles.fieldLabel}>Priority</Text><Choices options={['LOW','MEDIUM','HIGH','URGENT']} value={priority} choose={setPriority}/><Button label="Take before photo" disabled={uploadingFile} onPress={camera}/>
             <Text style={styles.fieldLabel}>Attachments (Images, Videos, Documents)</Text>
             <View style={styles.attachBtnRow}>
               <TouchableOpacity
@@ -441,23 +452,7 @@ export default function ComplaintsScreen() {
                   </View>
                 )}
 
-                {/* Attachments */}
-                {selectedComplaint.attachments && selectedComplaint.attachments.length > 0 && (
-                  <View style={styles.modalAttachmentsSection}>
-                    <Text style={styles.modalDescLabel}>Attachments ({selectedComplaint.attachments.length}):</Text>
-                    {selectedComplaint.attachments.map((att: any, idx: number) => (
-                      <View key={idx} style={styles.modalAttachmentItem}>
-                        <Ionicons
-                          name={att.fileType === 'document' ? 'document-text' : att.fileType === 'video' ? 'videocam' : 'image'}
-                          size={18}
-                          color={Colors.primary}
-                        />
-                        <Text style={styles.modalAttachmentName}>{att.originalName}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-
+                <Ticket id={selectedComplaint._id}/>
                 {/* Timeline */}
                 {selectedComplaint.timeline && selectedComplaint.timeline.length > 0 && (
                   <View style={styles.timelineBox}>

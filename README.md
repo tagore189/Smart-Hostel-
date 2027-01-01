@@ -64,17 +64,7 @@ Production refuses to start without a persistent non-local MongoDB URI and a non
 
 ## Android APK
 
-Set `EXPO_PUBLIC_API_URL` to the deployed HTTPS `/api` endpoint in the EAS `production` environment. Then authenticate/link this checkout to the organization's real Expo account and project (the repository intentionally contains no invented EAS project ID):
-
-```powershell
-cd mobile
-npx eas-cli login
-npx eas-cli init
-npx eas-cli env:create --name EXPO_PUBLIC_API_URL --value https://YOUR_HOST/api --environment production --visibility plaintext
-npx eas-cli build --platform android --profile production
-```
-
-EAS will request or configure Android signing credentials. The production profile creates one installable APK for resident, warden, and admin use. Do not distribute a build until the backend URL, EAS project, and signing credentials are real and configured.
+The preview and production profiles use https://smart-hostel-189.onrender.com/api. Confirm the workspace, application ID and signing owner before building. See [Android release checklist](ANDROID_RELEASE.md) for new accounts, Firebase setup, signing and device testing.
 
 ## Resident QR distribution
 
@@ -101,4 +91,4 @@ For production, enable automated MongoDB Atlas backups or scheduled `mongodump` 
 
 ## Completion status
 
-The repository is not yet a deployed production service: production hosting, cloud MongoDB, Expo project linking, Android signing credentials, and device installation checks must be configured by the operator. The implementation plan records remaining app workflows that still need completion.
+The free Render service uses a dedicated Atlas database. Manual deployment is enabled. The Android application requires its own signed release and physical device verification. Keep push disabled until credentials and delivery have been tested. Free hosting can sleep and delay reminders or welfare follow-up.

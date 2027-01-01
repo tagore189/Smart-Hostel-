@@ -225,6 +225,18 @@ router.put(
     return task;
   }),
 );
+router.put(
+  '/preference',
+  route('', async (q) => {
+    check(q.resident);
+    const mealPreference = z
+      .enum(['Vegetarian', 'Non-vegetarian', 'No preference'])
+      .parse(q.body.mealPreference);
+    return Resident.findByIdAndUpdate(q.resident._id, { mealPreference }, { new: true }).select(
+      'mealPreference',
+    );
+  }),
+);
 router.get(
   '/kitchen',
   route('mess', async (q) => {
@@ -232,7 +244,7 @@ router.get(
       .string()
       .date()
       .parse(q.query.date || indiaDay());
-    const residents = await Resident.find({ status: 'ACTIVE' }).select('name roomNumber');
+    const residents = await Resident.find({ status: 'ACTIVE' }).select('name roomNumber mealPreference');
     const skip = await MealOptOut.find({ dateStr: date });
     const entries = await Entry.find({ kind: { $in: ['waste', 'meal'] }, date });
     return {

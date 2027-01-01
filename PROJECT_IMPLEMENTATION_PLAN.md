@@ -33,4 +33,13 @@ Run npm test in backend. Run npm run typecheck and npm run build in mobile. The 
 
 On two Android devices, test owner setup and switching, staff restrictions, portrait capture and picking, temporary-password changes, checkout, session expiry, denied permissions and intermittent connectivity. Confirm that an inactive account cannot refresh. Verify the building address and each phone contact with the operator. Verify the intended app identity and signing key before distribution.
 
-Later phases cover automated billing and refunds, attachment viewing, staff scheduling, device push, emergency escalation, release infrastructure, backup restore exercises, APK signing and device acceptance.
+## Non-financial workflows
+
+- **Maintenance** — Residents select priority, attach files or take photos. Open a ticket for replies, assignment, completion photos and reopening. The default assignment deadline is 24 hours. Staff access requires an active repairs grant and assignment.
+- **Dining** — Menu selections cover the next seven days. Opt-out cutoffs are 07:00, 11:00, 15:00 and 18:00 India time. Staff can check attendance, preferences and waste in the kitchen register. Preferences guide planning. Confirm allergies separately.
+- **Inbox** — Tap the bell for the latest 30 notices and personal updates. Push requires opt-in on a configured build. One token is registered per account. Logout revokes it. Provider acceptance alone cannot confirm delivery.
+- **Welfare** — Direct calls open the phone dialer. Location sharing is optional. Pending requests are checked after two minutes and escalated to eligible managers and backup staff when the server runs. Use a staffed phone line for urgent matters. Check numbers with the hostel before onboarding.
+- **Staff** — Grant staff access plus complaints or emergency access to managers who delegate repairs or safety. Assign shifts and tasks, mark attendance and leave, and suspend logins. Recording a leave date alone does not suspend login. Use the ON_LEAVE status for that.
+- **Device preferences** — The bell opens the language and night controls, biometric lock and optional local copy of desk numbers and loaded meals. The copy can be read before unlocking. Refresh it manually. Telugu covers navigation and selected controls. Night colors cover the inbox and shared operations components.
+
+Financial expansion is on hold. See [release checks](ANDROID_RELEASE.md) before admitting residents.

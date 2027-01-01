@@ -1,3 +1,4 @@
+import {useDisplay} from '../../components/Experience';
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,7 +9,7 @@ import { Platform } from 'react-native';
 export default function AdminLayout() {
   const {user}=useAuth();
   const allowed=(area:string)=>!user?.grants||user.grants.includes(area);
-  return (
+  const {t}=useDisplay();return (
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -37,7 +38,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="dashboard"
         options={{
-          title: 'Dashboard',
+          title: t('Dashboard'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="grid" size={size} color={color} />
           ),
@@ -46,7 +47,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="residents"
         options={{
-          title: 'Residents',...(!allowed('residents')?{href:null}:{}),
+          title: t('Residents'),...(!allowed('residents')?{href:null}:{}),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="people" size={size} color={color} />
           ),
@@ -55,7 +56,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="rooms"
         options={{
-          title: 'Floors & Rooms',...(!allowed('rooms')?{href:null}:{}),
+          title: t('Floors & Rooms'),...(!allowed('rooms')?{href:null}:{}),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="business" size={size} color={color} />
           ),
@@ -64,7 +65,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="complaints"
         options={{
-          title: 'Complaints',...(!allowed('complaints')?{href:null}:{}),
+          title: t('Complaints'),...(!allowed('complaints')?{href:null}:{}),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="construct" size={size} color={color} />
           ),
@@ -73,7 +74,7 @@ export default function AdminLayout() {
       <Tabs.Screen
         name="more"
         options={{
-          title: 'Operations',
+          title: t('Operations'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="apps" size={size} color={color} />
           ),

@@ -1,3 +1,4 @@
+import {useDisplay} from './Experience';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -63,7 +64,7 @@ export type Kids = { children?: React.ReactNode };
 export function Page({ title, queries, children }: Kids & { title: string; queries: any[] }) {
   const error = queries.find((q) => q.error)?.error;
   return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: '#f6f5fb' }}>
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: useDisplay().dark?'#191529':'#f6f5fb' }}>
       <AppHeader subtitle={title} />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -76,7 +77,7 @@ export function Page({ title, queries, children }: Kids & { title: string; queri
         }
       >
         {queries.some((q) => q.isLoading) ? (
-          <ActivityIndicator color={Colors.primary} />
+          <View accessibilityLabel="Loading" style={{gap:14}}>{[1,2,3].map(i=><View key={i} style={{height:92,borderRadius:18,backgroundColor:"#e3dcf4"}}/>)}<ActivityIndicator color={Colors.primary}/></View>
         ) : error ? (
           <Box>
             <Heading>Could not load {title}</Heading>
@@ -91,16 +92,16 @@ export function Page({ title, queries, children }: Kids & { title: string; queri
   );
 }
 export function Box({ children }: Kids) {
-  return <View style={s.card}>{children}</View>;
+  return <View style={[s.card,useDisplay().dark&&{backgroundColor:'#2a2340',borderColor:'#453963'}]}>{children}</View>;
 }
 export function Row({ children }: Kids) {
   return <View style={s.row}>{children}</View>;
 }
 export function Heading({ children }: Kids) {
-  return <Text style={s.heading}>{children}</Text>;
+  return <Text style={[s.heading,useDisplay().dark&&{color:'#f4eeff'}]}>{children}</Text>;
 }
 export function Note({ children }: Kids) {
-  return <Text style={s.note}>{children}</Text>;
+  return <Text style={[s.note,useDisplay().dark&&{color:'#f4eeff'}]}>{children}</Text>;
 }
 export function Button({
   label,
@@ -115,7 +116,7 @@ export function Button({
   danger?: boolean;
   disabled?: boolean;
 }) {
-  return (
+  const {t}=useDisplay();return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled, selected: active }}
@@ -135,7 +136,7 @@ export function Button({
           textAlign: 'center',
         }}
       >
-        {label}
+        {t(label)}
       </Text>
     </Pressable>
   );
@@ -148,7 +149,7 @@ export function Sheet({
 }: Kids & { title: string; close: () => void; busy: boolean }) {
   return (
     <Modal animationType="slide" onRequestClose={() => !busy && close()}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: '#faf9fd' }}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: useDisplay().dark?'#191529':'#faf9fd' }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={s.bar}>
             <Heading>{title}</Heading>
@@ -180,7 +181,7 @@ export function Field({
 }) {
   return (
     <View style={{ gap: 6 }}>
-      <Text style={s.label}>{label}</Text>
+      <Text style={[s.label,useDisplay().dark&&{color:'#f4eeff'}]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         value={String(value ?? '')}

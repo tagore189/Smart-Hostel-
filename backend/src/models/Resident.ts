@@ -31,6 +31,7 @@ export interface IResident extends Document {
   workOrCollege: string;
   homeAddress: string;
   photo?: string;
+  mealPreference?:string;
   remindedFor?:Date;
   checkedOutAt?: Date;
   status: 'ACTIVE' | 'PENDING' | 'VACATED';
@@ -66,6 +67,7 @@ const ResidentSchema = new Schema<IResident>(
     workOrCollege: { type: String, default: '' },
     bloodGroup: { type: String, default: '' },
     photo: {type:String,select:false},
+    mealPreference:{type:String,enum:["Vegetarian","Non-vegetarian","No preference"]},
     remindedFor:Date,
     checkedOutAt: Date,
     homeAddress: { type: String, default: '' },

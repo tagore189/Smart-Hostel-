@@ -1,3 +1,4 @@
+import {Welfare} from '../../components/Work';
 import React, { useState } from 'react';
 import {
   View,
@@ -23,7 +24,7 @@ import { APP_CONFIG } from '../../constants/Config';
 
 export default function EmergencyScreen() {
   const { user, resident } = useAuth();
-  const [alertSuccess, setAlertSuccess] = useState(false);
+  const [locate,toggle]=useState(false);
 
   // Fetch Emergency Contacts
   const { error:loadError, data: contactsData, isLoading } = useQuery({
@@ -38,10 +39,10 @@ export default function EmergencyScreen() {
   const silentAlertMutation = useMutation({
     mutationFn: async () => {
       let coords: { latitude?: number; longitude?: number } = {};
-      try {
+      if(locate)try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const loc = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),new Promise<never>((_,reject)=>setTimeout(reject,3500))]);
           coords = {
             latitude: loc.coords.latitude,
             longitude: loc.coords.longitude,
@@ -58,11 +59,11 @@ export default function EmergencyScreen() {
       });
     },
     onSuccess: (res: any) => {
-      setAlertSuccess(true);
+      toggle(false);
       Alert.alert(
         'Welfare request recorded',
         res.message ||
-          'Hostel management has received your alert. If you are in immediate danger, call local emergency services.'
+          'Request saved. Staff acknowledgement is pending.'
       );
     },
     onError: (err: any) => {
@@ -128,7 +129,7 @@ export default function EmergencyScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* BIG SOS SILENT ALERT BUTTON */}
+        <TouchableOpacity accessibilityRole="switch" accessibilityState={{checked:locate}} onPress={()=>toggle(!locate)} style={{padding:16}}><Text style={{color:Colors.primary,fontWeight:'700'}}>Share location with this request · {locate?'On':'Off'}</Text></TouchableOpacity>
         <View style={styles.sosContainer}>
           <TouchableOpacity
             style={[
@@ -155,14 +156,7 @@ export default function EmergencyScreen() {
             {resident?.roomNumber || 'unassigned'}). No loud sirens on your device.
           </Text>
 
-          {alertSuccess && (
-            <View style={styles.alertSuccessBadge}>
-              <Ionicons name="checkmark-circle" size={18} color="#059669" />
-              <Text style={styles.alertSuccessText}>
-                Recorded · Waiting for staff acknowledgement
-              </Text>
-            </View>
-          )}
+          <Welfare/>
         </View>
 
         {/* RESIDENT ON-DUTY LOCATION BANNER */}
@@ -182,7 +176,7 @@ export default function EmergencyScreen() {
         </Card>
 
         {/* SECTION 1: HOSTEL RESPONDERS */}
-        <Text style={styles.sectionHeading}>On-Duty Hostel Staff (24/7)</Text>
+        <Text style={styles.sectionHeading}>Hostel contacts</Text>
         {hostelResponders.length === 0 && <Text style={styles.contactPhone}>Hostel contact details are not configured yet.</Text>}
         {hostelResponders.map((item: any, idx: number) => (
           <Card key={idx} style={styles.contactCard}>
@@ -197,7 +191,7 @@ export default function EmergencyScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.contactName}>{item.name}</Text>
                 <Text style={styles.contactAvailability}>
-                  {item.availability || 'Available 24/7'}
+                  {item.availability || 'Confirm hours with the office'}
                 </Text>
                 <Text style={styles.contactPhone}>{item.phone}</Text>
               </View>

@@ -1,3 +1,4 @@
+import {Experience,clearOffline} from '../components/Experience';
 import React, { useEffect, useState, createContext, useContext } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -98,6 +99,11 @@ export default function RootLayout() {
       return;
     }
 
+    if(user.role==='STAFF'){
+      if(segments[0]!=='duty')router.replace('/duty' as any);
+      return;
+    }
+    if(segments[0]==='duty'){router.replace('/' as any);return;}
     const isAdminRole = ['ADMIN', 'WARDEN', 'SUPER_ADMIN'].includes(user.role);
 
     // If authenticated user lands in (auth) group, redirect based on role
@@ -160,7 +166,7 @@ export default function RootLayout() {
   };
 
   const clearSession = async () => {
-    selectHostel(null);
+    await clearOffline().catch(()=>{});selectHostel(null);
     await clearAuthStorage();
     setUser(null);
     setResident(null);
@@ -189,7 +195,7 @@ export default function RootLayout() {
   const switchHostel = async (id: string | null) => {
     const response = await api.get('/auth/me', { 'X-Hostel': id || 'primary' });
     if ((response.user.hostel ?? null) !== id) throw new Error('Could not verify property.');
-    selectHostel(id);
+    await clearOffline().catch(()=>{});selectHostel(id);
     queryClient.clear();
     setUser(response.user);
     router.replace('/(admin)/dashboard' as any);
@@ -253,7 +259,7 @@ export default function RootLayout() {
       }}
     >
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="dark" />
+        <Experience key={user?.id||"guest"} user={user} signOut={signOut}><StatusBar style="dark" />
         <Stack
           key={user?.hostel || 'primary'}
           screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
@@ -261,7 +267,7 @@ export default function RootLayout() {
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(resident)" />
           <Stack.Screen name="(admin)" />
-        </Stack>
+        </Stack></Experience>
       </QueryClientProvider>
     </AuthContext.Provider>
   );

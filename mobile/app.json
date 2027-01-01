@@ -27,8 +27,7 @@
         "CAMERA",
         "READ_MEDIA_IMAGES",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "CALL_PHONE"
+        "ACCESS_COARSE_LOCATION"
       ]
     },
     "plugins": [
@@ -46,7 +45,9 @@
           "locationWhenInUsePermission": "Allow SLG Luxury PG to share your coordinates when you explicitly trigger the emergency SOS welfare alert."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-notifications",
+      "expo-local-authentication"
     ],
     "experiments": {
       "typedRoutes": true

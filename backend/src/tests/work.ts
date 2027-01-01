@@ -98,8 +98,23 @@ export async function workChecks(
     'Message and escalation persisted',
   );
   await ok('Finish work', tech, issue, { action: 'finish', note: 'Done' });
+  await ok(
+    'Resident saves meal preference',
+    resident,
+    '/work/preference',
+    { mealPreference: 'Vegetarian' },
+    'PUT',
+  );
+  assert(
+    !(await call(tech, '/work/preference', { mealPreference: 'Vegetarian' }, 'PUT')).ok,
+    'Staff cannot edit resident diet',
+  );
   const cook = '/work/kitchen';
   const list = await ok('Get kitchen register', admin, cook);
+  assert(
+    list.residents.some((r: any) => r.mealPreference === 'Vegetarian'),
+    'Kitchen can plan for preferences',
+  );
   const person = list.residents[0]._id;
   const mark = { label: 'Breakfast', person, date: indiaDay(), served: true };
   await ok('Mark attendance', admin, cook, mark);
