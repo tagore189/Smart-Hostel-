@@ -228,7 +228,6 @@ export async function operationsTests(
     !firstNotices.data.data.some((x: any) => x.title === 'For this building'),
     'Other property does not receive notice',
   );
-  const activeManager = (await login('office@example.org', 'FirstChange123')).data.token;
   const loggedOut = await call('/auth/logout', {}, 'POST', undefined, mgr);
   assert(
     loggedOut.ok && (await call('/auth/me', undefined, 'GET', undefined, mgr)).status === 401,
@@ -240,9 +239,23 @@ export async function operationsTests(
       overview.sites.some((s: any) => s.hostel === site && s.beds === 2 && s.occupied === 0),
     'Correct separate totals',
   );
+  const activeManager = (await login('office@example.org', 'FirstChange123')).data.token;
+  assert(
+    (await call('/admin/rooms', undefined, 'GET', undefined, activeManager)).ok,
+    'New login restores access before disable',
+  );
   await admin('Disable manager', 'owner/managers/' + manager._id, { grants: [], isActive: false }, 'PUT');
   assert(
     (await call('/admin/rooms', undefined, 'GET', undefined, activeManager)).status === 401,
     'Disabled manager loses access',
   );
+  let limited = false;
+  for (let n = 0; n <= 20; n++) {
+    const reply = await call('/auth/forgot', { identifier: 'unknown@example.invalid' });
+    if (reply.status === 429) {
+      limited = true;
+      break;
+    }
+  }
+  assert(limited, 'Throttle repeated recovery requests');
 }

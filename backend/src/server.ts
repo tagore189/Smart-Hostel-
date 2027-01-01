@@ -63,7 +63,7 @@ const startServer = async () => {
       console.log(`[Server] Location: ${env.HOSTEL_LOCALITY}, ${env.HOSTEL_CITY}, ${env.HOSTEL_STATE}`);
     });
   } catch (error) {
-    console.error('[Server] Failed to start server:', error);
+    console.error('[Server] Failed to start server. Check configuration, database access and indexes.');
     process.exit(1);
   }
 };

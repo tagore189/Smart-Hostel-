@@ -39,7 +39,7 @@ router.post('/logout', authenticate, async (req: AuthRequest, res, next) => {
     next(e);
   }
 });
-if (env.NODE_ENV !== 'production') {
+if (env.NODE_ENV === 'test' || (env.NODE_ENV === 'development' && !process.env.MONGODB_URI)) {
   router.post('/dev-login', devLogin);
 }
 router.get('/me', authenticate, getMe);

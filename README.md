@@ -1,4 +1,4 @@
-# Smart Hostel Managament for residents and the Admin
+# Smart Hostel for Android
 
 Native Android resident and hostel operations application for SLG Luxury Ladies PG, KPHB / Kukatpally, Hyderabad, Telangana. One Expo APK authenticates against the API and routes residents to resident services and administrators/wardens to the operations console.
 
@@ -12,28 +12,27 @@ The API is the source of truth. Do not put database credentials, JWT secrets, UP
 
 ## Roles and navigation
 
-- `RESIDENT`: Home, My Stay, Services, Notices, Profile; services include fees, food, complaints, emergency and documents.
+- `RESIDENT`: Home, My Stay, Services, Notices, Profile; services include fees, food, complaints and welfare requests.
 - `WARDEN`, `ADMIN`, `SUPER_ADMIN`: dashboard, residents, floors/rooms, payments, food, complaints, notices, emergency, reports and staff.
 - Login is a single phone/email and password form. The API supplies the role. Server routes also enforce authorization.
 
 ## Local setup
 
-Install Node.js and MongoDB, then:
+Use Node.js 22 or 24. Run these commands from the repository root for a disposable demo. Leave MONGODB_URI unset and use development mode.
 
 ```powershell
 cd backend
-npm install
-Copy-Item .env.example .env
+npm ci
 npm run dev
 ```
 
-Use a development-only `JWT_SECRET` in `backend/.env`; a development seed is created only when the development database is empty. Never copy seed credentials into production. The development API defaults to port 5000 and uses an in-memory MongoDB fallback only outside production.
+The development server listens on port 5000. With no MongoDB URI it creates a disposable single-node replica set and adds sample accounts. Demo owner login is owner@example.invalid with password Welcome@123. Use synthetic data only. A configured MongoDB URI requires a replica set or sharded cluster and disables automatic demo data and development login. No fallback occurs if the configured database fails.
 
 In another terminal:
 
 ```powershell
 cd mobile
-npm install
+npm ci
 ```
 
 Set `EXPO_PUBLIC_API_URL` to the reachable API base including `/api`. Android emulator default is `http://10.0.2.2:5000/api`; physical devices need the development machine's LAN address. Then run:
@@ -45,6 +44,10 @@ npm start
 
 For the backend, run `npm run build` and `npm test` from `backend/`.
 
+## Owner and property operations
+
+See [the operations guide](PROJECT_IMPLEMENTATION_PLAN.md) for first-owner setup, upgrades, granting access, check-in, transfers, checkout and device checks.
+
 ## Production deployment
 
 Deploy the backend to a persistent Node host, provision a cloud MongoDB deployment, and set these server environment values in the hosting provider:
@@ -53,7 +56,7 @@ Deploy the backend to a persistent Node host, provision a cloud MongoDB deployme
 - `MONGODB_URI` to the cloud MongoDB connection string
 - `JWT_SECRET` to a random secret of at least 32 characters
 - `JWT_EXPIRES_IN` to the chosen token lifetime (for example `1d`)
-- `CLIENT_URL` to the explicit allowed web origin; do not use `*`
+- `CLIENT_URL` to one HTTPS origin without a trailing slash. Avoid `*`
 - `PORT` if required by the host
 - `HOSTEL_NAME`, `HOSTEL_LOCALITY`, `HOSTEL_CITY`, `HOSTEL_STATE`
 
@@ -90,7 +93,7 @@ npm test
 
 These checks validate compilation and the backend integration suite; they do not install the APK on a device or prove the production deployment is configured. The backend suite requires its database test dependencies. Device login, attachment download, administrator workflows, and production signing still need verification against the deployed service.
 
-`backend/npm test` clears and reseeds the MongoDB database configured by `backend/.env`; point it only at a disposable development database.
+The backend test runner always creates and stops its own disposable MongoDB replica set. The first run may download a database binary. Set MONGOMS_SYSTEM_BINARY to the path of an installed mongod if required. The suite includes concurrent admissions, access boundaries, socket privacy and session revocation.
 
 ## Backups and recovery
 
