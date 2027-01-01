@@ -49,6 +49,8 @@ export const sendSilentWelfareAlert = async (req: AuthRequest, res: Response): P
     }
 
     const { latitude, longitude, notes } = req.body;
+    if((latitude!=null||longitude!=null)&&(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180)){res.status(400).json({success:false,message:'Invalid location'});return}
+    const site=await HostelSettings.findOne({hostel:property()});
 
     const alert = await EmergencyAlert.create({
       resident: resident._id,
@@ -61,8 +63,8 @@ export const sendSilentWelfareAlert = async (req: AuthRequest, res: Response): P
       type: 'SILENT_WELFARE',
       status: 'TRIGGERED',
       notes: notes || 'Resident requested discreet welfare check via in-app Silent Alert',
-      latitude: latitude ? Number(latitude) : undefined,
-      longitude: longitude ? Number(longitude) : undefined,
+      locationAddress:[site?.hostelName,site?.streetName,site?.locality].filter(Boolean).join(", "),latitude,
+      longitude,
       timestamp: new Date(),
     });
 
@@ -82,6 +84,7 @@ export const sendSilentWelfareAlert = async (req: AuthRequest, res: Response): P
 
     // Push notification to all Admin & Warden users
     const wardensAndAdmins = await User.find({hostel:property(),isActive:true,$or:[{grants:{$exists:false}},{grants:'emergency'}], role: { $in: ['WARDEN', 'ADMIN', 'SUPER_ADMIN'] } });
+    if(!wardensAndAdmins.length)wardensAndAdmins.push(...await User.find({hostel:property(),role:'STAFF',isActive:true,grants:'safety'}))
     for (const admin of wardensAndAdmins) {
       await createNotification({
         recipientId: admin._id,
@@ -115,7 +118,7 @@ export const logSosAction = async (req: AuthRequest, res: Response): Promise<voi
         roomNumber: resident.roomNumber,
         bedCode: resident.bedCode,
         type: 'SOS_CALL',
-        status: 'TRIGGERED',
+        status: 'RESOLVED',
         notes: `Call initiated to ${contactName} (${phone}) from app. Action: ${actionType}`,
       });
     }

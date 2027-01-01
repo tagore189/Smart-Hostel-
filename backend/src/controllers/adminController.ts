@@ -1,3 +1,4 @@
+import {notify,indiaDay} from '../services/delivery';
 import {property} from '../config/scope';
 import { Response } from 'express';
 
@@ -450,7 +451,7 @@ export const updateComplaintStatus = async (req: AuthRequest, res: Response): Pr
     }
 
     complaint.status = status;
-    if (staffName) complaint.assignedStaffName = staffName;
+
     if (adminResponse) complaint.adminResponse = adminResponse;
     if (status === 'RESOLVED') complaint.resolvedAt = new Date();
 
@@ -496,12 +497,14 @@ export const createAdminNotice = async (req: AuthRequest, res: Response): Promis
       category: category || 'All',
       priority: priority || 'NORMAL',
       audienceScope: audienceScope || 'ALL',
-      targetFloor: targetFloor ? Number(targetFloor) : undefined,
+      targetFloor: targetFloor != null ? Number(targetFloor) : undefined,
       targetRoom,
       publishedBy: req.user?._id,
       publishedByName: req.user?.name || 'Hostel Administration',
     });
 
+    const audience=await Resident.find({status:'ACTIVE',...(notice.audienceScope==='ALL'?{}:notice.audienceScope==='ROOM'?{roomNumber:notice.targetRoom}:notice.audienceScope==='FLOOR'?{floorNumber:notice.targetFloor}:{_id:notice.targetResident})});
+    await notify(audience.map(r=>r.user),'New notice',notice.title,'NEW_NOTICE');
     res.status(201).json({ success: true, message: 'Notice broadcasted successfully', data: notice });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -635,6 +638,8 @@ export const updateEmergencyAlertStatus = async (req: AuthRequest, res: Response
       return;
     }
 
+    if(!['ACKNOWLEDGED','IN_PROGRESS','RESOLVED','FALSE_ALARM'].includes(status)||['RESOLVED','FALSE_ALARM'].includes(alert.status)){res.status(409).json({success:false,message:'Check the current alert status.'});return}
+    if(!alert.acknowledgedAt)alert.acknowledgedAt=new Date();
     alert.status = status;
     alert.handledBy = req.user?._id;
     alert.handledByName = req.user?.name || 'Warden';
@@ -646,6 +651,8 @@ export const updateEmergencyAlertStatus = async (req: AuthRequest, res: Response
     }
 
     await alert.save();
+    const person=await Resident.findById(alert.resident);
+    if(person)await notify([person.user],'Welfare request updated',status+' · '+alert.handledByName,'EMERGENCY_ALERT');
     res.json({ success: true, message: `Emergency alert status updated to ${status}`, data: alert });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });
@@ -664,7 +671,7 @@ export const getAdminMessFeedback = async (req: AuthRequest, res: Response): Pro
 
 export const getAdminMessOptOuts = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = indiaDay();
     const optOuts = await MealOptOut.find({ dateStr: todayStr }).sort({ createdAt: -1 });
 
     const counts: Record<string, number> = {
@@ -716,6 +723,7 @@ export const upsertMealMenu = async (req: AuthRequest, res: Response): Promise<v
       { upsert: true, new: true }
     );
 
+    await notify((await Resident.find({status:'ACTIVE'}).select('user')).map(r=>r.user),'Menu updated',dayOfWeek+' · '+mealType);
     res.json({ success: true, message: 'Meal menu updated successfully', data: menu });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });

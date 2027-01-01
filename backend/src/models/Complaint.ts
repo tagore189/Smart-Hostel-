@@ -55,6 +55,7 @@ export interface IComplaint extends Document {
   assignedStaffName?: string;
   adminResponse?: string;
   timeline: ITimelineEntry[];
+  dueAt?:Date; escalatedAt?:Date;
   resolvedAt?: Date;
   feedbackRating?: number;
   feedbackComment?: string;
@@ -125,6 +126,7 @@ const ComplaintSchema = new Schema<IComplaint>(
     assignedStaffName: { type: String },
     adminResponse: { type: String },
     timeline: [TimelineEntrySchema],
+    dueAt:Date,escalatedAt:Date,
     resolvedAt: { type: Date },
     feedbackRating: { type: Number, min: 1, max: 5 },
     feedbackComment: { type: String },

@@ -1,3 +1,5 @@
+import {Staff} from '../models/Staff';
+import {notify,managers} from '../services/delivery';
 import { Response } from 'express';
 import mongoose from 'mongoose';
 import { AuthRequest } from '../middleware/auth';
@@ -100,7 +102,7 @@ export const createComplaint = async (req: AuthRequest, res: Response): Promise<
       priority: (priority || 'MEDIUM') as ComplaintPriority,
       photoUrl: photoUrl || (attachments && attachments[0]?.url) || undefined,
       attachments: Array.isArray(attachments) ? attachments : [],
-      status: 'NEW',
+      status:'NEW',dueAt:new Date(Date.now()+(priority==='URGENT'?2:priority==='HIGH'?8:24)*3600000),
       timeline: [
         {
           status: 'NEW',
@@ -121,6 +123,7 @@ export const createComplaint = async (req: AuthRequest, res: Response): Promise<
       priority: complaint.priority,
     });
 
+    await notify((await managers('complaints')).map(u=>u._id),'New maintenance ticket','Room '+resident.roomNumber,'COMPLAINT_UPDATE');
     // Confirm to resident
     await createNotification({
       recipientId: req.user._id,
@@ -200,7 +203,8 @@ export const downloadComplaintAttachment = async (req: AuthRequest, res: Respons
     const complaint = await Complaint.findOne({ 'attachments.url': attachmentUrl });
     const isAdmin = ['ADMIN', 'WARDEN', 'SUPER_ADMIN'].includes(req.user?.role || '');
     const isOwner = !!req.resident && !!complaint?.resident.equals(req.resident._id);
-    if (!complaint || (!isAdmin && !isOwner)) {
+    const technician=req.user?.role==='STAFF'&&!!complaint?.assignedStaff&&await Staff.exists({_id:complaint.assignedStaff,user:req.user._id,status:'ACTIVE'});
+    if (!complaint || (!isAdmin && !isOwner&&!technician)) {
       res.status(404).json({ success: false, message: 'Attachment not found.' });
       return;
     }
@@ -274,6 +278,7 @@ export const submitFeedback = async (req: AuthRequest, res: Response): Promise<v
       return;
     }
 
+    if(!['RESOLVED','CLOSED'].includes(complaint.status)){res.status(409).json({success:false,message:'Wait for resolution before rating.'});return}
     complaint.feedbackRating = Number(rating);
     complaint.feedbackComment = comment;
     await complaint.save();

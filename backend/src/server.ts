@@ -1,3 +1,4 @@
+import {startWorker} from './services/delivery';
 import http from 'http';
 import express from 'express';
 import cors from 'cors';
@@ -56,6 +57,7 @@ const startServer = async () => {
       console.log('[Server] Initial data seeding complete!');
     }
 
+    startWorker();
     server.listen(env.PORT, () => {
       console.log(
         `[Server] SLG Luxury Ladies PG Backend API listening on port ${env.PORT} (${env.NODE_ENV})`,

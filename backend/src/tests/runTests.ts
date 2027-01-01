@@ -1,3 +1,4 @@
+import {workChecks} from './work';
 import {operationsTests} from './operations';
 import http from 'http';
 import { socketChecks } from './sockets';
@@ -160,7 +161,7 @@ export const runAllTests = async () => {
       method: 'POST',
       headers: { Authorization: `Bearer ${residentToken}` },
       body: JSON.stringify({
-        mealType: 'Snacks',
+        mealType:'Snacks',dateStr:new Date(Date.now()+86400000+19800000).toISOString().slice(0,10),
         reason: 'Office evening team outing',
       }),
     });
@@ -348,6 +349,7 @@ export const runAllTests = async () => {
     });
     assert(adminNotices.status === 200 && Array.isArray(adminNotices.data.data), 'Admin Notices List');
     await socketChecks(baseUrl,assert,adminToken,residentToken);
+    await workChecks(request,assert,adminToken,residentToken,otherResidentToken,testComplaintId,baseUrl);
     await operationsTests(request,assert,adminToken,residentToken);
   } catch (err: any) {
     console.error('Fatal test error:', err);

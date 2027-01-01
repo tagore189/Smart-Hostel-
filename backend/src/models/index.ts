@@ -1,3 +1,4 @@
+export * from './Work';
 export * from './User';
 export * from './Resident';
 export * from './Staff';

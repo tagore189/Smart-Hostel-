@@ -21,6 +21,7 @@ export interface IEmergencyAlert extends Document {
   longitude?: number;
   locationAddress?: string;
   timestamp: Date;
+  acknowledgedAt?:Date; escalatedAt?:Date;
   resolvedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -52,8 +53,9 @@ const EmergencyAlertSchema = new Schema<IEmergencyAlert>(
     notes: { type: String },
     latitude: { type: Number },
     longitude: { type: Number },
-    locationAddress: { type: String, default: 'SLG Luxury Ladies PG, KPHB / Kukatpally, Hyderabad' },
+    locationAddress: { type: String, default:'' },
     timestamp: { type: Date, default: Date.now },
+    acknowledgedAt:Date,escalatedAt:Date,
     resolvedAt: { type: Date },
   },
   { timestamps: true }

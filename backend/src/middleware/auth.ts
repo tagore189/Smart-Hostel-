@@ -38,8 +38,9 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
 
     req.user = user;
     const moduleName = req.baseUrl.split('/').pop()?.toLowerCase();
+    const assignedFile=user.role==='STAFF'&&user.grants?.includes('repairs')&&moduleName==='complaints'&&req.method==='GET'&&/^\/files\/[a-f0-9]{24}$/i.test(req.path);
     if (
-      user.grants &&
+      !assignedFile && user.grants &&
       moduleName &&
       ['payments', 'complaints', 'notices', 'emergency', 'mess'].includes(moduleName) &&
       !user.grants.includes(moduleName)
@@ -76,7 +77,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
       }
       selected = requested;
     }
-    if (user.role === 'STAFF') {
+    if (!assignedFile && user.role === 'STAFF' && !['auth','work','notifications'].includes(moduleName||'')) {
       res.status(403).json({ success: false, message: 'No app role assigned.' });
       return;
     }

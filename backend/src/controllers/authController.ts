@@ -48,7 +48,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     if (
       !user.isActive ||
-      user.role === 'STAFF' ||
+      (user.role === 'STAFF' && !user.grants?.includes('tasks')) ||
       (user.mustChangePassword && user.temporaryUntil && user.temporaryUntil.getTime() <= Date.now())
     ) {
       res.status(401).json({ success: false, message: 'Invalid credentials.' });
@@ -254,7 +254,9 @@ export const updatePushToken = async (req: AuthRequest, res: Response): Promise<
   try {
     const { pushToken } = req.body;
     if (req.user) {
-      req.user.pushToken = pushToken;
+      if(pushToken!==null&&!(typeof pushToken==='string'&&/^(ExponentPushToken|ExpoPushToken)\[[\w-]{8,200}\]$/.test(pushToken))){res.status(400).json({success:false,message:'Invalid push token'});return}
+      if(pushToken)await User.updateMany({_id:{$ne:req.user._id},pushToken},{$unset:{pushToken:1}});
+      req.user.pushToken = pushToken||undefined;
       await req.user.save();
     }
     res.json({ success: true, message: 'Push token updated successfully.' });
