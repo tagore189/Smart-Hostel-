@@ -6,9 +6,6 @@ on:
         description: Preview workflow run ID
         required: true
         type: string
-  push:
-    branches: ['feature/android-hostel-phases-1-4']
-    paths: ['.github/workflows/android-compat.yml']
 permissions:
   contents: read
   actions: read
@@ -16,10 +13,6 @@ jobs:
   launch:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        build: ${{ inputs.build && fromJSON(format('[{0}]', inputs.build)) || fromJSON('[53310363028]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +20,7 @@ jobs:
       - name: Wait for the preview
         env:
           GH_TOKEN: ${{ github.token }}
-          BUILD: ${{ matrix.build }}
+          BUILD: ${{ inputs.build }}
         run: |
           [[ "$BUILD" =~ ^[0-9]+$ ]]
           for i in {1..50}; do
@@ -40,7 +33,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: ${{ matrix.build }}
+          run-id: ${{ inputs.build }}
           name: SmartHostel-Preview
           path: mobile
       - run: sudo chmod 666 /dev/kvm && sha256sum mobile/SmartHostel-Preview.apk
