@@ -1,12 +1,10 @@
+import operations,{permissions} from './operations';
 import { Router } from 'express';
 import {
   getDashboardStats,
   getAdminResidents,
-  createAdminResident,
   getAdminFloors,
   getAdminRooms,
-  assignBedResident,
-  vacateBedResident,
   getAdminComplaints,
   updateComplaintStatus,
   getAdminPaymentStats,
@@ -28,17 +26,14 @@ import { authenticate, requireAdmin } from '../middleware/auth';
 const router = Router();
 
 // Protect all admin routes with authentication and role check (SUPER_ADMIN, ADMIN, WARDEN)
-router.use(authenticate, requireAdmin);
+router.use(authenticate,requireAdmin,permissions,operations);
 
 router.get('/dashboard', getDashboardStats);
 router.get('/residents', getAdminResidents);
-router.post('/residents', createAdminResident);
 
 // Floors & Rooms (Section 19)
 router.get('/floors', getAdminFloors);
 router.get('/rooms', getAdminRooms);
-router.put('/rooms/assign', assignBedResident);
-router.put('/rooms/vacate', vacateBedResident);
 
 // Complaints (Section 22)
 router.get('/complaints', getAdminComplaints);

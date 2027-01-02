@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type NoticeCategory = 'All' | 'Important' | 'Mess' | 'Maintenance' | 'Finance' | 'Events';
@@ -54,4 +55,5 @@ const NoticeSchema = new Schema<INotice>(
   { timestamps: true }
 );
 
+scoped(NoticeSchema);
 export const Notice = mongoose.model<INotice>('Notice', NoticeSchema);

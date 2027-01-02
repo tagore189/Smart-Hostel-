@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IFloor extends Document {
@@ -17,4 +18,6 @@ const FloorSchema = new Schema<IFloor>(
   { timestamps: true }
 );
 
+scoped(FloorSchema);
+FloorSchema.index({hostel:1,floorNumber:1},{unique:true});
 export const Floor = mongoose.model<IFloor>('Floor', FloorSchema);

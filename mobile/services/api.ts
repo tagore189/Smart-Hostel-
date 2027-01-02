@@ -1,3 +1,11 @@
+let selectedHostel: string | null = null;
+export const selectHostel = (id: string | null) => {
+  selectedHostel = id;
+};
+export let onExpired: (() => void) | undefined;
+export const listenForExpiry = (fn?: () => void) => {
+  onExpired = fn;
+};
 import { API_BASE_URL } from '../constants/Config';
 import { getToken } from './storage';
 
@@ -20,17 +28,15 @@ export class ApiError extends Error {
   }
 }
 
-export const apiRequest = async <T = any>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<T> => {
+export const apiRequest = async <T = any>(endpoint: string, options: RequestInit = {}): Promise<T> => {
+  const site = selectedHostel;
   const token = await getToken();
 
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
 
   const headers: Record<string, string> = {
     Accept: 'application/json',
-    ...(options.headers as Record<string, string> || {}),
+    ...((options.headers as Record<string, string>) || {}),
   };
 
   if (!isFormData && !headers['Content-Type']) {
@@ -38,6 +44,7 @@ export const apiRequest = async <T = any>(
   }
 
   if (token) {
+    if (site && !headers['X-Hostel']) headers['X-Hostel'] = site;
     headers['Authorization'] = `Bearer ${token}`;
   }
 
@@ -57,10 +64,11 @@ export const apiRequest = async <T = any>(
 
     const responseData = await response.json().catch(() => ({}));
 
+    if (response.status === 401 && token && endpoint !== '/auth/login' && token === (await getToken()))
+      onExpired?.();
     if (!response.ok) {
       const errorMsg =
-        responseData.message ||
-        `Request failed with status ${response.status} (${response.statusText})`;
+        responseData.message || `Request failed with status ${response.status} (${response.statusText})`;
       throw new ApiError(errorMsg, response.status, responseData);
     }
 
@@ -73,8 +81,8 @@ export const apiRequest = async <T = any>(
       throw err;
     }
     throw new ApiError(
-      err.message || 'Unable to connect to SLG Hostel servers. Please check your internet.',
-      0
+      err.message || 'Unable to connect to Smart Hostel servers. Please check your internet.',
+      0,
     );
   }
 };

@@ -1,6 +1,6 @@
-# Smart Hostel Managament for residents and the Admin
+# Smart Hostel for Android
 
-Native Android resident and hostel operations application for SLG Luxury Ladies PG, KPHB / Kukatpally, Hyderabad, Telangana. One Expo APK authenticates against the API and routes residents to resident services and administrators/wardens to the operations console.
+Native Android resident and hostel operations application for independent hostels and PGs. One Expo APK authenticates against the API and routes residents to resident services and administrators/wardens to the operations console.
 
 ## Architecture
 
@@ -12,28 +12,27 @@ The API is the source of truth. Do not put database credentials, JWT secrets, UP
 
 ## Roles and navigation
 
-- `RESIDENT`: Home, My Stay, Services, Notices, Profile; services include fees, food, complaints, emergency and documents.
+- `RESIDENT`: Home, My Stay, Services, Notices, Profile; services include fees, food, complaints and welfare requests.
 - `WARDEN`, `ADMIN`, `SUPER_ADMIN`: dashboard, residents, floors/rooms, payments, food, complaints, notices, emergency, reports and staff.
-- Login is a single phone/email and password form. The API supplies the role. Server routes also enforce authorization.
+- Owners can create a new independent portfolio. Residents and staff join by private invitation. The API supplies the role. Server routes also enforce authorization.
 
 ## Local setup
 
-Install Node.js and MongoDB, then:
+Use Node.js 22 or 24. Run these commands from the repository root for a disposable demo. Leave MONGODB_URI unset and use development mode.
 
 ```powershell
 cd backend
-npm install
-Copy-Item .env.example .env
+npm ci
 npm run dev
 ```
 
-Use a development-only `JWT_SECRET` in `backend/.env`; a development seed is created only when the development database is empty. Never copy seed credentials into production. The development API defaults to port 5000 and uses an in-memory MongoDB fallback only outside production.
+The development server listens on port 5000. With no MongoDB URI it creates a disposable single-node replica set and adds sample accounts. Demo owner login is owner@example.invalid with password Welcome@123. Use synthetic data only. A configured MongoDB URI requires a replica set or sharded cluster and disables automatic demo data and development login. No fallback occurs if the configured database fails.
 
 In another terminal:
 
 ```powershell
 cd mobile
-npm install
+npm ci
 ```
 
 Set `EXPO_PUBLIC_API_URL` to the reachable API base including `/api`. Android emulator default is `http://10.0.2.2:5000/api`; physical devices need the development machine's LAN address. Then run:
@@ -45,6 +44,10 @@ npm start
 
 For the backend, run `npm run build` and `npm test` from `backend/`.
 
+## Owner and property operations
+
+See [the operations guide](PROJECT_IMPLEMENTATION_PLAN.md) for self-service signup, upgrades, granting access, check-in, transfers, checkout and device checks.
+
 ## Production deployment
 
 Deploy the backend to a persistent Node host, provision a cloud MongoDB deployment, and set these server environment values in the hosting provider:
@@ -53,7 +56,7 @@ Deploy the backend to a persistent Node host, provision a cloud MongoDB deployme
 - `MONGODB_URI` to the cloud MongoDB connection string
 - `JWT_SECRET` to a random secret of at least 32 characters
 - `JWT_EXPIRES_IN` to the chosen token lifetime (for example `1d`)
-- `CLIENT_URL` to the explicit allowed web origin; do not use `*`
+- `CLIENT_URL` to one HTTPS origin without a trailing slash. Avoid `*`
 - `PORT` if required by the host
 - `HOSTEL_NAME`, `HOSTEL_LOCALITY`, `HOSTEL_CITY`, `HOSTEL_STATE`
 
@@ -61,21 +64,11 @@ Production refuses to start without a persistent non-local MongoDB URI and a non
 
 ## Android APK
 
-Set `EXPO_PUBLIC_API_URL` to the deployed HTTPS `/api` endpoint in the EAS `production` environment. Then authenticate/link this checkout to the organization's real Expo account and project (the repository intentionally contains no invented EAS project ID):
-
-```powershell
-cd mobile
-npx eas-cli login
-npx eas-cli init
-npx eas-cli env:create --name EXPO_PUBLIC_API_URL --value https://YOUR_HOST/api --environment production --visibility plaintext
-npx eas-cli build --platform android --profile production
-```
-
-EAS will request or configure Android signing credentials. The production profile creates one installable APK for resident, warden, and admin use. Do not distribute a build until the backend URL, EAS project, and signing credentials are real and configured.
+The preview and production profiles use https://smart-hostel-189.onrender.com/api. Confirm the workspace, application ID and signing owner before building. See [Android release checklist](ANDROID_RELEASE.md) for new accounts, Firebase setup, signing and device testing.
 
 ## Resident QR distribution
 
-Host [distribution/index.html](distribution/index.html) over HTTPS and place the signed APK at `/downloads/slg-luxury-ladies-pg.apk` on the same host (or update the page's link). Generate the resident QR code from that HTTPS page URL only. The QR must not encode credentials, resident identifiers, or tokens. Staff can distribute the same APK directly.
+Host [distribution/index.html](distribution/index.html) over HTTPS and place the signed APK at `/downloads/smart-hostel.apk` on the same host (or update the page's link). Generate the resident QR code from that HTTPS page URL only. The QR must not encode credentials, resident identifiers, or tokens. Staff can distribute the same APK directly.
 
 ## Verification
 
@@ -90,7 +83,7 @@ npm test
 
 These checks validate compilation and the backend integration suite; they do not install the APK on a device or prove the production deployment is configured. The backend suite requires its database test dependencies. Device login, attachment download, administrator workflows, and production signing still need verification against the deployed service.
 
-`backend/npm test` clears and reseeds the MongoDB database configured by `backend/.env`; point it only at a disposable development database.
+The backend test runner always creates and stops its own disposable MongoDB replica set. The first run may download a database binary. Set MONGOMS_SYSTEM_BINARY to the path of an installed mongod if required. The suite includes concurrent admissions, access boundaries, socket privacy and session revocation.
 
 ## Backups and recovery
 
@@ -98,4 +91,4 @@ For production, enable automated MongoDB Atlas backups or scheduled `mongodump` 
 
 ## Completion status
 
-The repository is not yet a deployed production service: production hosting, cloud MongoDB, Expo project linking, Android signing credentials, and device installation checks must be configured by the operator. The implementation plan records remaining app workflows that still need completion.
+The free Render service uses a dedicated Atlas database. Manual deployment is enabled. The Android application requires its own signed release and physical device verification. Keep push disabled until credentials and delivery have been tested. Free hosting can sleep and delay reminders or welfare follow-up.

@@ -28,7 +28,7 @@ const services: ServiceItem[] = [
   {
     icon: 'card',
     label: 'Payments & Rent',
-    description: 'View dues, history & pay online',
+    description: 'View dues and submit a transfer reference',
     route: '/(resident)/payments',
     color: Colors.primary,
     bgColor: Colors.primaryLight,
@@ -52,7 +52,7 @@ const services: ServiceItem[] = [
   {
     icon: 'warning',
     label: 'Emergency SOS',
-    description: 'Alert warden & security instantly',
+    description: 'Call staff or request a welfare check',
     route: '/(resident)/emergency',
     color: '#EF4444',
     bgColor: '#FEE2E2',
@@ -101,7 +101,7 @@ export default function ServicesScreen() {
             <Text style={styles.infoTitle}>Need Help?</Text>
           </View>
           <Text style={styles.infoText}>
-            Contact the warden at +91 98765 43210 or visit the reception desk on the ground floor.
+            Open Emergency for hostel contacts or visit reception.
           </Text>
         </View>
 

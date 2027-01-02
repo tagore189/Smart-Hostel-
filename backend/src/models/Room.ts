@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IRoom extends Document {
@@ -19,7 +20,7 @@ export interface IRoom extends Document {
 
 const RoomSchema = new Schema<IRoom>(
   {
-    roomNumber: { type: String, required: true, unique: true, index: true },
+    roomNumber: { type: String, required: true },
     floor: { type: Schema.Types.ObjectId, ref: 'Floor', required: true },
     floorNumber: { type: Number, required: true },
     wing: { type: String, default: 'Wing A' },
@@ -40,4 +41,6 @@ const RoomSchema = new Schema<IRoom>(
   { timestamps: true }
 );
 
+scoped(RoomSchema);
+RoomSchema.index({hostel:1,roomNumber:1},{unique:true});
 export const Room = mongoose.model<IRoom>('Room', RoomSchema);

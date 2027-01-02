@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IReceipt extends Document {
@@ -23,4 +24,5 @@ const ReceiptSchema = new Schema<IReceipt>(
   { timestamps: true }
 );
 
+scoped(ReceiptSchema);
 export const Receipt = mongoose.model<IReceipt>('Receipt', ReceiptSchema);

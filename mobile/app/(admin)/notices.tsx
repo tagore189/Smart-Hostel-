@@ -27,8 +27,8 @@ export default function AdminNoticesScreen() {
   // Form states
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [category, setCategory] = useState('General');
-  const [priority, setPriority] = useState<'NORMAL' | 'URGENT' | 'CRITICAL'>('NORMAL');
+  const [category, setCategory] = useState('All');
+  const [priority, setPriority] = useState<'NORMAL' | 'URGENT' | 'HIGH'>('NORMAL');
   const [audienceScope, setAudienceScope] = useState<'ALL' | 'FLOOR' | 'ROOM'>('ALL');
   const [targetFloor, setTargetFloor] = useState('1');
   const [targetRoom, setTargetRoom] = useState('');
@@ -74,7 +74,7 @@ export default function AdminNoticesScreen() {
   const resetForm = () => {
     setTitle('');
     setContent('');
-    setCategory('General');
+    setCategory('All');
     setPriority('NORMAL');
     setAudienceScope('ALL');
     setTargetFloor('1');
@@ -83,7 +83,7 @@ export default function AdminNoticesScreen() {
 
   const getPriorityStyle = (p: string) => {
     switch (p) {
-      case 'CRITICAL':
+      case 'HIGH':
         return { bg: '#FEE2E2', color: '#DC2626' };
       case 'URGENT':
         return { bg: '#FEF3C7', color: '#D97706' };
@@ -148,7 +148,7 @@ export default function AdminNoticesScreen() {
                           </Text>
                         </View>
                         <View style={styles.categoryBadge}>
-                          <Text style={styles.categoryText}>{n.category || 'General'}</Text>
+                          <Text style={styles.categoryText}>{n.category || 'All'}</Text>
                         </View>
                         <View style={styles.scopeBadge}>
                           <Text style={styles.scopeText}>
@@ -223,7 +223,7 @@ export default function AdminNoticesScreen() {
 
               <Text style={styles.fieldLabel}>Priority Level</Text>
               <View style={styles.choiceRow}>
-                {(['NORMAL', 'URGENT', 'CRITICAL'] as const).map((p) => (
+                {(['NORMAL', 'URGENT', 'HIGH'] as const).map((p) => (
                   <TouchableOpacity
                     key={p}
                     style={[styles.choiceChip, priority === p && styles.choiceChipActive]}
@@ -238,7 +238,7 @@ export default function AdminNoticesScreen() {
 
               <Text style={styles.fieldLabel}>Category</Text>
               <View style={styles.choiceRow}>
-                {['General', 'Dining', 'Maintenance', 'Policy', 'Security'].map((c) => (
+                {['All', 'Mess', 'Maintenance', 'Important', 'Finance','Events'].map((c) => (
                   <TouchableOpacity
                     key={c}
                     style={[styles.choiceChip, category === c && styles.choiceChipActive]}

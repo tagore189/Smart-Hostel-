@@ -75,7 +75,7 @@ export default function AdminDashboardScreen() {
           {/* Welcome & Admin Identity */}
           <View style={styles.welcomeCard}>
             <View style={styles.welcomeLeft}>
-              <Text style={styles.hostelTag}>SLG Luxury Ladies PG · KPHB</Text>
+              <Text style={styles.hostelTag}>{user?.settings?.hostelName} · {user?.settings?.locality}</Text>
               <Text style={styles.welcomeName}>Welcome, {user?.name || 'Administrator'}</Text>
               <View style={styles.roleBadge}>
                 <Ionicons name="shield-checkmark" size={12} color={Colors.primary} />
@@ -87,6 +87,10 @@ export default function AdminDashboardScreen() {
             </TouchableOpacity>
           </View>
 
+           {user?.role==='SUPER_ADMIN' && !user?.settings?.phoneWarden && <TouchableOpacity style={{borderRadius:16,backgroundColor:Colors.primaryLight,padding:18,marginBottom:16}} accessibilityRole="button" onPress={()=>router.push('/(admin)/owner' as any)}>
+            <Text style={{fontWeight:'800',color:Colors.primaryDark,fontSize:17}}>Finish setting up your hostel →</Text>
+            <Text style={{color:Colors.text,lineHeight:21,marginTop:6}}>Edit your address and desk numbers in Owner console. Then add rooms and invite residents.</Text>
+          </TouchableOpacity>}
           {/* Active Emergency Alert Banner */}
           {stats?.recentAlerts && stats.recentAlerts.length > 0 && stats.recentAlerts[0].status !== 'RESOLVED' && (
             <TouchableOpacity
@@ -207,7 +211,7 @@ export default function AdminDashboardScreen() {
           {/* Quick Access Navigation (Section 17) */}
           <Text style={styles.sectionTitle}>Hostel Management</Text>
           <View style={styles.quickAccessGrid}>
-            {quickAccess.map((item) => (
+            {quickAccess.filter(item=>!user?.grants||user.grants.includes(item.route.split("/").pop())).map((item) => (
               <TouchableOpacity
                 key={item.label}
                 style={styles.accessCard}

@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type NotificationType =
@@ -14,7 +15,7 @@ export interface INotification extends Document {
   message: string;
   type: NotificationType;
   data?: Record<string, any>;
-  isRead: boolean;
+  isRead: boolean; attempts:number;nextAttempt:Date;delivery:string;
   createdAt: Date;
 }
 
@@ -36,9 +37,11 @@ const NotificationSchema = new Schema<INotification>(
       default: 'SYSTEM',
     },
     data: { type: Schema.Types.Mixed },
+    attempts:{type:Number,default:0},nextAttempt:{type:Date,default:Date.now},delivery:{type:String,default:'queued'},
     isRead: { type: Boolean, default: false, index: true },
   },
   { timestamps: true }
 );
 
+scoped(NotificationSchema);
 export const Notification = mongoose.model<INotification>('Notification', NotificationSchema);

@@ -30,6 +30,7 @@ export default function AdminMoreScreen() {
   };
 
   const menuSections = [
+    ...(user?.role==='SUPER_ADMIN'?[{title:'Ownership',items:[{label:'Owner console',icon:'business',route:'/(admin)/owner',color:'#6d28d9',bg:'#ede9fe',desc:'Switch hostel, edit settings and manage access'}]}]:[]),
     {
       title: 'Finance & Records',
       items: [
@@ -71,7 +72,7 @@ export default function AdminMoreScreen() {
           </View>
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>{user?.name || 'Hostel Administrator'}</Text>
-            <Text style={styles.profileEmail}>{user?.email || 'admin@slghostel.com'}</Text>
+            <Text style={styles.profileEmail}>{user?.email}</Text>
             <View style={styles.roleBadge}>
               <Ionicons name="shield-checkmark" size={12} color={Colors.primary} />
               <Text style={styles.roleText}>{user?.role || 'WARDEN'}</Text>
@@ -84,7 +85,7 @@ export default function AdminMoreScreen() {
           <View key={sec.title} style={styles.sectionWrap}>
             <Text style={styles.sectionTitle}>{sec.title}</Text>
             <View style={styles.menuGroup}>
-              {sec.items.map((item, idx) => (
+              {sec.items.filter(item=>!user?.grants||user.grants.includes(item.route.split('/').pop())).map((item, idx) => (
                 <TouchableOpacity
                   key={item.label}
                   style={[styles.menuItem, idx > 0 && styles.itemBorder]}
@@ -113,8 +114,8 @@ export default function AdminMoreScreen() {
 
         {/* Footer info */}
         <View style={styles.footer}>
-          <Text style={styles.footerBranding}>SLG Luxury Ladies PG</Text>
-          <Text style={styles.footerLocation}>KPHB / Kukatpally, Hyderabad, Telangana</Text>
+          <Text style={styles.footerBranding}>{user?.settings?.hostelName}</Text>
+          <Text style={styles.footerLocation}>{user?.settings?.tagline}</Text>
           <Text style={styles.footerVersion}>Admin Console v1.0.0</Text>
         </View>
 

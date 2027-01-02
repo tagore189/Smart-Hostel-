@@ -1,5 +1,8 @@
+import {workChecks} from './work';
+import {operationsTests} from './operations';
 import http from 'http';
-import { app } from '../server';
+import { socketChecks } from './sockets';
+import { app,server } from '../server';
 import { connectDB, closeDB } from '../config/db';
 import { runSeed } from '../seed/seed';
 import bcrypt from 'bcryptjs';
@@ -21,15 +24,16 @@ const request = async (path: string, options: RequestInit = {}): Promise<any> =>
   return { status: res.status, ok: res.ok, data };
 };
 
-const runAllTests = async () => {
+export const runAllTests = async () => {
   console.log('\n========================================');
   console.log('🧪 RUNNING AUTOMATED BACKEND INTEGRATION TESTS');
   console.log('========================================\n');
 
+  if (process.env.NODE_ENV !== 'test') throw new Error('Use npm test with an isolated replica set.');
   // Seed DB first
   await runSeed(false);
 
-  testServer = app.listen(0);
+  testServer = server.listen(0);
   const addr: any = testServer.address();
   baseUrl = `http://127.0.0.1:${addr.port}/api`;
 
@@ -99,7 +103,7 @@ const runAllTests = async () => {
     const weakPassword = await request('/auth/change-password', { method: 'POST', headers: { Authorization: `Bearer ${forcedToken}` }, body: JSON.stringify({ currentPassword: forcedPassword, newPassword: 'weak' }) });
     assert(weakPassword.status === 400, 'Password reset rejects weak new passwords');
     const changedPassword = await request('/auth/change-password', { method: 'POST', headers: { Authorization: `Bearer ${forcedToken}` }, body: JSON.stringify({ currentPassword: forcedPassword, newPassword: 'PermanentPass123' }) });
-    const allowedAfterReset = await request('/auth/me', { headers: { Authorization: `Bearer ${forcedToken}` } });
+    const allowedAfterReset = await request('/auth/me', { headers: { Authorization: `Bearer ${changedPassword.data.token}` } });
     assert(changedPassword.status === 200 && allowedAfterReset.data.user.mustChangePassword === false, 'Password reset clears the forced-change gate');
     await User.findByIdAndDelete(forcedUser._id);
 
@@ -157,7 +161,7 @@ const runAllTests = async () => {
       method: 'POST',
       headers: { Authorization: `Bearer ${residentToken}` },
       body: JSON.stringify({
-        mealType: 'Snacks',
+        mealType:'Snacks',dateStr:new Date(Date.now()+86400000+19800000).toISOString().slice(0,10),
         reason: 'Office evening team outing',
       }),
     });
@@ -344,6 +348,9 @@ const runAllTests = async () => {
       headers: { Authorization: `Bearer ${adminToken}` },
     });
     assert(adminNotices.status === 200 && Array.isArray(adminNotices.data.data), 'Admin Notices List');
+    await socketChecks(baseUrl,assert,adminToken,residentToken);
+    await workChecks(request,assert,adminToken,residentToken,otherResidentToken,testComplaintId,baseUrl);
+    await operationsTests(request,assert,adminToken,residentToken);
   } catch (err: any) {
     console.error('Fatal test error:', err);
     failed++;

@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type BedStatus = 'AVAILABLE' | 'OCCUPIED' | 'MAINTENANCE' | 'RESERVED';
@@ -9,6 +10,7 @@ export interface IBed extends Document {
   status: BedStatus;
   currentResident?: mongoose.Types.ObjectId;
   monthlyRent: number;
+  reservedFor?: string;
 }
 
 const BedSchema = new Schema<IBed>(
@@ -23,6 +25,7 @@ const BedSchema = new Schema<IBed>(
       index: true,
     },
     currentResident: { type: Schema.Types.ObjectId, ref: 'Resident' },
+    reservedFor: String,
     monthlyRent: { type: Number, default: 8000 },
   },
   { timestamps: true }
@@ -30,4 +33,6 @@ const BedSchema = new Schema<IBed>(
 
 BedSchema.index({ room: 1, bedCode: 1 }, { unique: true });
 
+scoped(BedSchema);
+BedSchema.index({currentResident:1},{unique:true,partialFilterExpression:{currentResident:{$type:'objectId'}}});
 export const Bed = mongoose.model<IBed>('Bed', BedSchema);

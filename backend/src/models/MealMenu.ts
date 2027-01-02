@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type MealType = 'Breakfast' | 'Lunch' | 'Snacks' | 'Dinner';
@@ -39,6 +40,7 @@ const MealMenuSchema = new Schema<IMealMenu>(
   { timestamps: true }
 );
 
-MealMenuSchema.index({ dayOfWeek: 1, mealType: 1 }, { unique: true });
+MealMenuSchema.index({ hostel: 1, dayOfWeek: 1, mealType: 1 }, { unique: true });
 
+scoped(MealMenuSchema);
 export const MealMenu = mongoose.model<IMealMenu>('MealMenu', MealMenuSchema);

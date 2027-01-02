@@ -1,10 +1,11 @@
+import {Experience,clearOffline} from '../components/Experience';
 import React, { useEffect, useState, createContext, useContext } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { getToken, getUserData, saveToken, saveUserData, clearAuthStorage } from '../services/storage';
-import { api } from '../services/api';
+import { View, ActivityIndicator, StyleSheet, Alert, AppState } from 'react-native';
+import { getToken, saveToken, clearAuthStorage } from '../services/storage';
+import { api, selectHostel, listenForExpiry } from '../services/api';
 import { Colors } from '../constants/Theme';
 
 // ─── Auth Context ─────────────────────────────────────────────────────────
@@ -14,8 +15,10 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   signIn: (identifier: string, password: string) => Promise<void>;
+  registerOwner: (details: Record<string,string>) => Promise<void>;
   devSignIn: (role?: string) => Promise<void>;
   signOut: () => Promise<void>;
+  switchHostel: (id: string | null) => Promise<void>;
   refreshUser: () => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
@@ -26,8 +29,10 @@ export const AuthContext = createContext<AuthContextType>({
   token: null,
   isLoading: true,
   signIn: async () => {},
+  registerOwner: async () => {},
   devSignIn: async () => {},
   signOut: async () => {},
+  switchHostel: async () => {},
   refreshUser: async () => {},
   changePassword: async () => {},
 });
@@ -47,7 +52,7 @@ export default function RootLayout() {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
-  const segments = useSegments();
+  const segments: readonly string[] = useSegments();
 
   // Restore and validate the secure session with the backend before routing.
   useEffect(() => {
@@ -63,21 +68,11 @@ export default function RootLayout() {
         }
         setUser(response.user);
         setResident(response.resident || null);
-        await saveUserData({ user: response.user, resident: response.resident || null });
       } catch (e) {
-        const statusCode = e && typeof e === 'object' && 'statusCode' in e ? (e as any).statusCode : undefined;
-        if (statusCode === 0 || statusCode === 408) {
-          // Keep the encrypted session for a temporary outage; protected API calls
-          // still require backend authorization before returning private data.
-          const storedUser = await getUserData();
-          setUser(storedUser?.user || null);
-          setResident(storedUser?.resident || null);
-        } else {
-          await clearAuthStorage();
-          setToken(null);
-          setUser(null);
-          setResident(null);
-        }
+        if ((e as any)?.statusCode === 401) await clearAuthStorage();
+        setToken(null);
+        setUser(null);
+        setResident(null);
       } finally {
         setIsLoading(false);
       }
@@ -106,6 +101,11 @@ export default function RootLayout() {
       return;
     }
 
+    if(user.role==='STAFF'){
+      if(segments[0]!=='duty')router.replace('/duty' as any);
+      return;
+    }
+    if(segments[0]==='duty'){router.replace('/' as any);return;}
     const isAdminRole = ['ADMIN', 'WARDEN', 'SUPER_ADMIN'].includes(user.role);
 
     // If authenticated user lands in (auth) group, redirect based on role
@@ -118,6 +118,18 @@ export default function RootLayout() {
       return;
     }
 
+    if (
+      inAdminGroup &&
+      isAdminRole &&
+      user.grants &&
+      segments[1] &&
+      !['dashboard', 'more'].includes(segments[1]) &&
+      !user.grants.includes(segments[1])
+    ) {
+      router.replace('/(admin)/dashboard' as any);
+      Alert.alert('Access restricted', 'Ask your hostel owner for access.');
+      return;
+    }
     // Role protection: Residents can NEVER access (admin) screens
     if (!isAdminRole && inAdminGroup) {
       router.replace('/(resident)/home');
@@ -135,7 +147,6 @@ export default function RootLayout() {
     const response = await api.post<any>('/auth/login', { identifier, password });
     if (response.success) {
       await saveToken(response.token);
-      await saveUserData({ user: response.user, resident: response.resident });
       setToken(response.token);
       setUser(response.user);
       setResident(response.resident);
@@ -144,11 +155,22 @@ export default function RootLayout() {
     }
   };
 
+  const registerOwner = async (details: Record<string,string>) => {
+    const result = await api.post('/auth/register-owner', details);
+    if (!result.success || !result.token || !result.user) throw new Error('Please sign in to continue.');
+    selectHostel(null);
+    queryClient.clear();
+    await clearOffline().catch(() => {});
+    await saveToken(result.token);
+    setResident(null);
+    setToken(result.token);
+    setUser(result.user);
+  };
+
   const devSignIn = async (role: string = 'RESIDENT') => {
     const response = await api.post<any>('/auth/dev-login', { role });
     if (response.success) {
       await saveToken(response.token);
-      await saveUserData({ user: response.user, resident: response.resident });
       setToken(response.token);
       setUser(response.user);
       setResident(response.resident);
@@ -157,7 +179,8 @@ export default function RootLayout() {
     }
   };
 
-  const signOut = async () => {
+  const clearSession = async () => {
+    await clearOffline().catch(()=>{});selectHostel(null);
     await clearAuthStorage();
     setUser(null);
     setResident(null);
@@ -165,13 +188,38 @@ export default function RootLayout() {
     queryClient.clear();
   };
 
+  useEffect(() => {
+    listenForExpiry(() => {
+      void clearSession();
+    });
+    return () => listenForExpiry();
+  }, []);
+  const signOut = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      Alert.alert(
+        'Signed out locally',
+        'The server could not confirm revocation. Other devices may remain signed in.',
+      );
+    } finally {
+      await clearSession();
+    }
+  };
+  const switchHostel = async (id: string | null) => {
+    const response = await api.get('/auth/me', { 'X-Hostel': id || 'primary' });
+    if ((response.user.hostel ?? null) !== id) throw new Error('Could not verify property.');
+    await clearOffline().catch(()=>{});selectHostel(id);
+    queryClient.clear();
+    setUser(response.user);
+    router.replace('/(admin)/dashboard' as any);
+  };
   const refreshUser = async () => {
     try {
       const response = await api.get<any>('/auth/me');
       if (response.success) {
         setUser(response.user);
         setResident(response.resident);
-        await saveUserData({ user: response.user, resident: response.resident });
       }
     } catch (e) {
       if (e instanceof Error && 'statusCode' in e && (e as any).statusCode === 401) {
@@ -184,8 +232,20 @@ export default function RootLayout() {
     }
   };
 
+  useEffect(() => {
+    if (!user || !token) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void refreshUser();
+        void queryClient.invalidateQueries();
+      }
+    });
+    return () => sub.remove();
+  }, [user, token]);
   const changePassword = async (currentPassword: string, newPassword: string) => {
-    await api.post('/auth/change-password', { currentPassword, newPassword });
+    const response = await api.post('/auth/change-password', { currentPassword, newPassword });
+    await saveToken(response.token);
+    setToken(response.token);
     await refreshUser();
   };
 
@@ -199,15 +259,30 @@ export default function RootLayout() {
 
   return (
     <AuthContext.Provider
-      value={{ user, resident, token, isLoading, signIn, devSignIn, signOut, refreshUser, changePassword }}
+      value={{
+        user,
+        resident,
+        token,
+        isLoading,
+        signIn,
+        registerOwner,
+        devSignIn,
+        signOut,
+        switchHostel,
+        refreshUser,
+        changePassword,
+      }}
     >
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+        <Experience key={user?.id||"guest"} user={user} signOut={signOut}><StatusBar style="dark" />
+        <Stack
+          key={user?.hostel || 'primary'}
+          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+        >
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(resident)" />
           <Stack.Screen name="(admin)" />
-        </Stack>
+        </Stack></Experience>
       </QueryClientProvider>
     </AuthContext.Provider>
   );

@@ -31,27 +31,13 @@ export const runSeed = async (shouldCloseDB: boolean = false) => {
   // Connect
   await connectDB();
 
-  // Clear existing collections safely
-  await Promise.all([
-    User.deleteMany({}),
-    Resident.deleteMany({}),
-    Staff.deleteMany({}),
-    Building.deleteMany({}),
-    Floor.deleteMany({}),
-    Room.deleteMany({}),
-    Bed.deleteMany({}),
-    Payment.deleteMany({}),
-    Invoice.deleteMany({}),
-    Receipt.deleteMany({}),
-    Complaint.deleteMany({}),
-    MealMenu.deleteMany({}),
-    MealFeedback.deleteMany({}),
-    Notice.deleteMany({}),
-    ResidentDocument.deleteMany({}),
-    EmergencyContact.deleteMany({}),
-    HostelSettings.deleteMany({}),
-  ]);
-  console.log('✓ Cleared previous database collections');
+  if (env.NODE_ENV !== 'test' && (await mongoose.connection.db!.listCollections().toArray()).some(c => !c.name.startsWith('system.') && !Object.values(mongoose.models).some(m => m.collection.name === c.name))) {
+    throw new Error('Seed only a new development database.');
+  }
+  for (const model of Object.values(mongoose.models)) {
+    if (await model.exists({})) throw new Error('Seeding requires an empty database.');
+  }
+  await User.create({name:'Demo Owner', role:'SUPER_ADMIN', email:'owner@example.invalid',phone:'9000000010',passwordHash:await bcrypt.hash('Welcome@123',10)});
 
   // 1. Hostel Settings
   const settings = await HostelSettings.create({
@@ -134,7 +120,7 @@ export const runSeed = async (shouldCloseDB: boolean = false) => {
         room: r._id,
         roomNumber: r.roomNumber,
         bedCode: code,
-        status: (i % 2 === 0 ? 'OCCUPIED' : 'AVAILABLE'),
+        status: 'AVAILABLE',
         monthlyRent: r.rentAmount,
       });
     }
@@ -304,7 +290,7 @@ export const runSeed = async (shouldCloseDB: boolean = false) => {
     receiptNumber: 'SLG-REC-202609-0204',
     dueDate: new Date('2026-09-05'),
     paidAt: new Date('2026-09-01'),
-    month: 'September 2026',
+    month: new Date().toLocaleString('en-IN', {month:'long',year:'numeric'}),
     notes: 'Paid via PhonePe UPI',
   });
 

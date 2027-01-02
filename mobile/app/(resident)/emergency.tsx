@@ -1,3 +1,4 @@
+import {Welfare} from '../../components/Work';
 import React, { useState } from 'react';
 import {
   View,
@@ -23,18 +24,14 @@ import { APP_CONFIG } from '../../constants/Config';
 
 export default function EmergencyScreen() {
   const { user, resident } = useAuth();
-  const [alertSuccess, setAlertSuccess] = useState(false);
+  const [locate,toggle]=useState(false);
 
   // Fetch Emergency Contacts
-  const { data: contactsData, isLoading } = useQuery({
+  const { error:loadError, data: contactsData, isLoading } = useQuery({
     queryKey: ['emergencyContacts'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/emergency/contacts');
+      const res = await api.get('/emergency/contacts');
         return res.data || null;
-      } catch {
-        return null;
-      }
     },
   });
 
@@ -42,10 +39,10 @@ export default function EmergencyScreen() {
   const silentAlertMutation = useMutation({
     mutationFn: async () => {
       let coords: { latitude?: number; longitude?: number } = {};
-      try {
+      if(locate)try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+          const loc = await Promise.race([Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),new Promise<never>((_,reject)=>setTimeout(reject,3500))]);
           coords = {
             latitude: loc.coords.latitude,
             longitude: loc.coords.longitude,
@@ -62,11 +59,11 @@ export default function EmergencyScreen() {
       });
     },
     onSuccess: (res: any) => {
-      setAlertSuccess(true);
+      toggle(false);
       Alert.alert(
-        '🚨 Silent Alert Dispatched',
+        'Welfare request recorded',
         res.message ||
-          'Hostel management has received your alert. If you are in immediate danger, call local emergency services.'
+          'Request saved. Staff acknowledgement is pending.'
       );
     },
     onError: (err: any) => {
@@ -91,11 +88,11 @@ export default function EmergencyScreen() {
 
   const handleCall = async (phone: string, name: string) => {
     try {
-      await api.post('/emergency/sos-action', {
+      void api.post('/emergency/sos-action', {
         actionType: 'CALL',
         contactName: name,
-        contactPhone: phone,
-      });
+        phone,
+      }).catch(()=>{});
     } catch {
       // Non-blocking telemetry
     }
@@ -106,15 +103,18 @@ export default function EmergencyScreen() {
   };
 
   const hostelLocation = contactsData?.hostelLocation || {
-    name: APP_CONFIG.appName,
+    name: user?.settings?.hostelName||'',
     address: '',
-    city: 'KPHB / Kukatpally, Hyderabad',
-    pincode: APP_CONFIG.pincode,
+    city:user?.settings?.city||'',
+    pincode:user?.settings?.pincode||'',
     landmark: '',
     policeStation: '',
   };
 
-  const hostelResponders = contactsData?.hostelResponders || [];
+  const hostelResponders = contactsData?.hostelResponders || [
+     {name:'Warden',phone:user?.settings?.phoneWarden,role:'WARDEN'},
+     {name:'Security',phone:user?.settings?.phoneSecurity,role:'SECURITY_DESK'}
+   ].filter(c=>c.phone);
 
   const nationalHelplines = contactsData?.nationalHelplines || [];
 
@@ -122,13 +122,14 @@ export default function EmergencyScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <AppHeader title="Safety & Emergency" subtitle="24/7 Resident Protection Desk" />
+      <AppHeader title="Safety & Emergency" subtitle="Hostel emergency contacts" />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
 
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* BIG SOS SILENT ALERT BUTTON */}
+        <TouchableOpacity accessibilityRole="switch" accessibilityState={{checked:locate}} onPress={()=>toggle(!locate)} style={{padding:16}}><Text style={{color:Colors.primary,fontWeight:'700'}}>Share location with this request · {locate?'On':'Off'}</Text></TouchableOpacity>
         <View style={styles.sosContainer}>
           <TouchableOpacity
             style={[
@@ -145,24 +146,17 @@ export default function EmergencyScreen() {
               <>
                 <Ionicons name="shield-half" size={48} color="#FFFFFF" />
                 <Text style={styles.sosText}>SILENT SOS</Text>
-                <Text style={styles.sosSubtext}>Tap to Dispatch Warden</Text>
+                <Text style={styles.sosSubtext}>Request a welfare check</Text>
               </>
             )}
           </TouchableOpacity>
 
           <Text style={styles.sosDisclaimer}>
-            Discreetly notifies configured hostel responders with your registered room (
+            Sends your request and registered room to the hostel office (
             {resident?.roomNumber || 'unassigned'}). No loud sirens on your device.
           </Text>
 
-          {alertSuccess && (
-            <View style={styles.alertSuccessBadge}>
-              <Ionicons name="checkmark-circle" size={18} color="#059669" />
-              <Text style={styles.alertSuccessText}>
-                Active Alert Dispatched to SLG Security Command
-              </Text>
-            </View>
-          )}
+          <Welfare/>
         </View>
 
         {/* RESIDENT ON-DUTY LOCATION BANNER */}
@@ -176,13 +170,13 @@ export default function EmergencyScreen() {
               <Text style={styles.roomBannerValue}>
                 Room {resident?.roomNumber || 'unassigned'} · Bed {resident?.bedCode || 'unassigned'}
               </Text>
-              <Text style={styles.roomBannerSub}>{resident?.floorNumber ? `Floor ${resident.floorNumber}` : 'Floor unassigned'} · {resident?.wing || 'Wing unassigned'} · SLG Luxury Ladies PG</Text>
+              <Text style={styles.roomBannerSub}>{resident?.floorNumber != null ? `Floor ${resident.floorNumber}` : 'Floor unassigned'} · {resident?.wing || 'Wing unassigned'} · {user?.settings?.hostelName}</Text>
             </View>
           </View>
         </Card>
 
         {/* SECTION 1: HOSTEL RESPONDERS */}
-        <Text style={styles.sectionHeading}>On-Duty Hostel Staff (24/7)</Text>
+        <Text style={styles.sectionHeading}>Hostel contacts</Text>
         {hostelResponders.length === 0 && <Text style={styles.contactPhone}>Hostel contact details are not configured yet.</Text>}
         {hostelResponders.map((item: any, idx: number) => (
           <Card key={idx} style={styles.contactCard}>
@@ -197,7 +191,7 @@ export default function EmergencyScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.contactName}>{item.name}</Text>
                 <Text style={styles.contactAvailability}>
-                  {item.availability || 'Available 24/7'}
+                  {item.availability || 'Confirm hours with the office'}
                 </Text>
                 <Text style={styles.contactPhone}>{item.phone}</Text>
               </View>
@@ -241,7 +235,7 @@ export default function EmergencyScreen() {
         )}
 
         {/* SECTION 3: NATIONAL EMERGENCY SERVICES */}
-        <Text style={styles.sectionHeading}>National Helplines & Women Safety</Text>
+        <Text style={styles.sectionHeading}>Helplines</Text>
         {nationalHelplines.length === 0 && <Text style={styles.contactPhone}>Emergency contact details are not configured yet.</Text>}
         {nationalHelplines.map((item: any, idx: number) => (
           <Card key={idx} style={styles.contactCard}>

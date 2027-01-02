@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IEmergencyContact {
@@ -29,6 +30,10 @@ export interface IResident extends Document {
   bloodGroup: string;
   workOrCollege: string;
   homeAddress: string;
+  photo?: string;
+  mealPreference?:string;
+  remindedFor?:Date;
+  checkedOutAt?: Date;
   status: 'ACTIVE' | 'PENDING' | 'VACATED';
   createdAt: Date;
   updatedAt: Date;
@@ -41,30 +46,35 @@ const ResidentSchema = new Schema<IResident>(
     phone: { type: String, required: true },
     email: { type: String, required: true },
     room: { type: Schema.Types.ObjectId, ref: 'Room', index: true },
-    roomNumber: { type: String, default: '204' },
+    roomNumber: { type: String, default: '' },
     bed: { type: Schema.Types.ObjectId, ref: 'Bed' },
-    bedCode: { type: String, default: 'B' },
-    floorNumber: { type: Number, default: 2 },
+    bedCode: { type: String, default: '' },
+    floorNumber: { type: Number, default: 0 },
     wing: { type: String, default: 'Wing A' },
-    kycVerified: { type: Boolean, default: true },
+    kycVerified: { type: Boolean, default: false },
     checkedIn: { type: Boolean, default: true },
-    joiningDate: { type: Date, default: () => new Date('2026-01-10') },
-    agreementStartDate: { type: Date, default: () => new Date('2026-01-10') },
-    agreementEndDate: { type: Date, default: () => new Date('2026-12-31') },
+    joiningDate: { type: Date, default: Date.now },
+    agreementStartDate: { type: Date, default: Date.now },
+    agreementEndDate: { type: Date },
     monthlyRent: { type: Number, default: 8000 },
     securityDeposit: { type: Number, default: 10000 },
-    agreementType: { type: String, default: '11 Months Standard Residential' },
+    agreementType: { type: String, default: '' },
     emergencyContact: {
-      name: { type: String, default: 'Rajesh Sharma' },
-      relation: { type: String, default: 'Father' },
-      phone: { type: String, default: '+91 98480 12345' },
+      name: { type: String, default: '' },
+      relation: { type: String, default: '' },
+      phone: { type: String, default: '' },
     },
-    workOrCollege: { type: String, default: 'Software Engineer @ Hitec City' },
+    workOrCollege: { type: String, default: '' },
     bloodGroup: { type: String, default: '' },
-    homeAddress: { type: String, default: 'Plot 42, Jubilee Enclave, Hyderabad' },
+    photo: {type:String,select:false},
+    mealPreference:{type:String,enum:["Vegetarian","Non-vegetarian","No preference"]},
+    remindedFor:Date,
+    checkedOutAt: Date,
+    homeAddress: { type: String, default: '' },
     status: { type: String, enum: ['ACTIVE', 'PENDING', 'VACATED'], default: 'ACTIVE' },
   },
   { timestamps: true }
 );
 
+scoped(ResidentSchema);
 export const Resident = mongoose.model<IResident>('Resident', ResidentSchema);

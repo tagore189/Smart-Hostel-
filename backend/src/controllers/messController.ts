@@ -1,3 +1,6 @@
+import {indiaDay,meals,cutoff} from '../services/delivery';
+import {Entry} from '../models/Work';
+import {z} from 'zod';
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { MealMenu, MealType } from '../models/MealMenu';
@@ -14,14 +17,14 @@ const getDayName = (date: Date): 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday'
     'Friday',
     'Saturday',
   ];
-  return days[date.getDay()] as any;
+  return days[date.getUTCDay()] as any;
 };
 
 export const getTodayMenu = async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const today = new Date();
-    const currentDay = getDayName(today);
-    const dateStr = today.toISOString().split('T')[0];
+    const currentDay = getDayName(new Date(indiaDay()+'T12:00:00Z'));
+    const dateStr = indiaDay();
 
     const menus = await MealMenu.find({ dayOfWeek: currentDay }).sort({ createdAt: 1 });
 
@@ -93,7 +96,7 @@ export const submitMealFeedback = async (req: AuthRequest, res: Response): Promi
       resident: resident._id,
       residentName: resident.name,
       mealType,
-      dateStr: dateStr || new Date().toISOString().split('T')[0],
+      dateStr: dateStr || indiaDay(),
       rating: Number(rating),
       tasteRating: tasteRating ? Number(tasteRating) : undefined,
       hygieneRating: hygieneRating ? Number(hygieneRating) : undefined,
@@ -124,8 +127,11 @@ export const toggleMealOptOut = async (req: AuthRequest, res: Response): Promise
       return;
     }
 
-    const targetDate = dateStr || new Date().toISOString().split('T')[0];
+    const targetDate = dateStr || indiaDay();
 
+    if(!meals.includes(mealType)||!z.string().date().safeParse(targetDate).success||targetDate>indiaDay(6)||Date.now()>=cutoff(targetDate,mealType)||await Entry.exists({key:targetDate+mealType+resident._id})){
+      res.status(409).json({success:false,message:'Choose an upcoming meal before its IST cutoff. Served meals are locked.'});return;
+    }
     const existing = await MealOptOut.findOne({
       resident: resident._id,
       dateStr: targetDate,

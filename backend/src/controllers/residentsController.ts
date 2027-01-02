@@ -119,7 +119,7 @@ export const getResidentDashboard = async (req: AuthRequest, res: Response): Pro
     const { Complaint } = await import('../models/Complaint');
 
     const [recentNotices, openComplaintsCount, recentPayments] = await Promise.all([
-      Notice.find().sort({ createdAt: -1 }).limit(3),
+      Notice.find({isArchived:false,$or:[{audienceScope:'ALL'},{audienceScope:'FLOOR',targetFloor:resident.floorNumber},{audienceScope:'ROOM',targetRoom:resident.roomNumber},{audienceScope:'RESIDENT',targetResident:resident._id}]}).sort({ createdAt: -1 }).limit(3),
       Complaint.countDocuments({ resident: resident._id, status: { $ne: 'RESOLVED' } }),
       Payment.find({ resident: resident._id }).sort({ createdAt: -1 }).limit(3),
     ]);

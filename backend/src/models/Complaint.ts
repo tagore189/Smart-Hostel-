@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export type ComplaintCategory =
@@ -54,6 +55,7 @@ export interface IComplaint extends Document {
   assignedStaffName?: string;
   adminResponse?: string;
   timeline: ITimelineEntry[];
+  dueAt?:Date; escalatedAt?:Date;
   resolvedAt?: Date;
   feedbackRating?: number;
   feedbackComment?: string;
@@ -124,6 +126,7 @@ const ComplaintSchema = new Schema<IComplaint>(
     assignedStaffName: { type: String },
     adminResponse: { type: String },
     timeline: [TimelineEntrySchema],
+    dueAt:Date,escalatedAt:Date,
     resolvedAt: { type: Date },
     feedbackRating: { type: Number, min: 1, max: 5 },
     feedbackComment: { type: String },
@@ -131,4 +134,5 @@ const ComplaintSchema = new Schema<IComplaint>(
   { timestamps: true }
 );
 
+scoped(ComplaintSchema);
 export const Complaint = mongoose.model<IComplaint>('Complaint', ComplaintSchema);

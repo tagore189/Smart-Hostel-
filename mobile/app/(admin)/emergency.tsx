@@ -168,7 +168,7 @@ export default function AdminEmergencyScreen() {
                       <View style={styles.infoItem}>
                         <Ionicons name="location-outline" size={13} color={Colors.textMuted} />
                         <Text style={styles.infoText}>
-                          {item.locationAddress || 'SLG Luxury PG, KPHB'}
+                          {item.locationAddress || 'Address unavailable'}
                         </Text>
                       </View>
                     </View>

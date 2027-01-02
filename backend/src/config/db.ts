@@ -1,42 +1,30 @@
 import mongoose from 'mongoose';
 import { env } from './env';
 
-let mongodInstance: any = null;
-
-export const connectDB = async (): Promise<string> => {
-  if (mongoose.connection.readyState === 1) {
-    return mongoose.connection.host;
+mongoose.set('transactionAsyncLocalStorage', true);
+let ephemeral: import('mongodb-memory-server').MongoMemoryReplSet | undefined;
+export async function connectDB() {
+  if (mongoose.connection.readyState === 1) return mongoose.connection.host;
+  if (env.NODE_ENV === 'test' || (env.NODE_ENV === 'development' && !process.env.MONGODB_URI)) {
+    const { MongoMemoryReplSet } = await import('mongodb-memory-server');
+    ephemeral = await MongoMemoryReplSet.create({
+      replSet: { count: 1, args: process.platform === 'win32' ? [] : ['--nounixsocket'] },
+    });
   }
   try {
-    // Attempt connecting to the configured URI with a 3-second timeout
-    await mongoose.connect(env.MONGODB_URI, {
-      serverSelectionTimeoutMS: 3000,
-    });
-    console.log(`[DB] Connected to MongoDB at ${env.MONGODB_URI}`);
-    return env.MONGODB_URI;
-  } catch (err: any) {
-    console.warn(`[DB] Could not connect to primary MongoDB (${err.message}).`);
-    if (env.NODE_ENV === 'production') {
-      throw new Error('Production MongoDB connection failed; refusing to start with ephemeral storage.');
-    }
-    console.warn('[DB] Starting MongoMemoryServer for development/test use.');
-    try {
-      const { MongoMemoryServer } = await import('mongodb-memory-server');
-      mongodInstance = await MongoMemoryServer.create();
-      const memoryUri = mongodInstance.getUri();
-      await mongoose.connect(memoryUri);
-      console.log(`[DB] Connected successfully to In-Memory MongoDB at ${memoryUri}`);
-      return memoryUri;
-    } catch (memErr: any) {
-      console.error(`[DB] Critical: Failed to initialize in-memory database:`, memErr);
-      throw memErr;
-    }
+    await mongoose.connect(ephemeral?.getUri('hostel_test') ?? env.MONGODB_URI);
+    const info = await mongoose.connection.db!.admin().command({ hello: 1 });
+    if (!info.setName && info.msg !== 'isdbgrid') throw new Error();
+    await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+    console.log('[DB] Connected to MongoDB');
+    return mongoose.connection.host;
+  } catch {
+    await closeDB();
+    throw new Error('MongoDB startup failed. Check replica set, indexes and connection settings.');
   }
-};
-
-export const closeDB = async (): Promise<void> => {
+}
+export async function closeDB() {
   await mongoose.disconnect();
-  if (mongodInstance) {
-    await mongodInstance.stop();
-  }
-};
+  await ephemeral?.stop();
+  ephemeral = undefined;
+}

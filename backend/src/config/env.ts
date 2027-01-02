@@ -7,7 +7,10 @@ const DEV_JWT_SECRET = 'slg_dev_only_jwt_secret_DO_NOT_USE_IN_PRODUCTION';
 
 const getJwtSecret = (): string => {
   if (process.env.JWT_SECRET) {
-    if ((process.env.NODE_ENV || 'development') === 'production' && process.env.JWT_SECRET.length < 32) {
+    if (
+      (process.env.NODE_ENV || 'development') === 'production' &&
+      (process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET === DEV_JWT_SECRET)
+    ) {
       console.error('[FATAL] JWT_SECRET must be at least 32 characters in production.');
       process.exit(1);
     }
@@ -24,14 +27,19 @@ const getJwtSecret = (): string => {
 };
 
 const nodeEnv = process.env.NODE_ENV || 'development';
+if (!['production', 'development', 'test'].includes(nodeEnv)) throw new Error('Unknown environment.');
+if (process.env.RENDER === 'true' && nodeEnv !== 'production')
+  throw new Error('Render requires production mode.');
 const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/slg_luxury_pg';
 const clientUrl = process.env.CLIENT_URL || '*';
 if (nodeEnv === 'production') {
+  if (process.env.JWT_EXPIRES_IN && !/^[1-9][0-9]*[smhd]$/.test(process.env.JWT_EXPIRES_IN))
+    throw new Error('Use a positive lifetime with s, m, h, or d units.');
   if (mongoUri.includes('127.0.0.1') || mongoUri.includes('localhost')) {
     console.error('[FATAL] Configure a persistent cloud MongoDB URI in production.');
     process.exit(1);
   }
-  if (!process.env.CLIENT_URL || clientUrl === '*') {
+  if (!process.env.CLIENT_URL || !/^https:\/\/[^\s/*?#]+$/.test(clientUrl)) {
     console.error('[FATAL] Configure CLIENT_URL explicitly in production.');
     process.exit(1);
   }
@@ -42,10 +50,10 @@ export const env = {
   NODE_ENV: nodeEnv,
   MONGODB_URI: mongoUri,
   JWT_SECRET: getJwtSecret(),
-  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '30d',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
   CLIENT_URL: clientUrl,
-  HOSTEL_NAME: process.env.HOSTEL_NAME || 'SLG Luxury Ladies PG',
-  HOSTEL_CITY: process.env.HOSTEL_CITY || 'Hyderabad',
-  HOSTEL_LOCALITY: process.env.HOSTEL_LOCALITY || 'KPHB / Kukatpally',
-  HOSTEL_STATE: process.env.HOSTEL_STATE || 'Telangana',
+  HOSTEL_NAME: process.env.HOSTEL_NAME || 'Smart Hostel',
+  HOSTEL_CITY: process.env.HOSTEL_CITY || '',
+  HOSTEL_LOCALITY: process.env.HOSTEL_LOCALITY || '',
+  HOSTEL_STATE: process.env.HOSTEL_STATE || '',
 };

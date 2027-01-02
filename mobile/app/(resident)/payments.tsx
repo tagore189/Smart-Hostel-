@@ -23,7 +23,7 @@ import { api } from '../../services/api';
 import { LoadingView, EmptyView, ErrorView } from '../../components/StateViews';
 
 export default function PaymentsScreen() {
-  const { resident } = useAuth();
+  const { resident,user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedPayment, setSelectedPayment] = useState<any | null>(null);
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -198,7 +198,7 @@ export default function PaymentsScreen() {
                       </View>
                     </View>
 
-                    {payment.receiptNumber && (
+                    {isPaid && payment.receiptNumber && (
                       <View style={styles.cardReceiptFooter}>
                         <Text style={styles.receiptNumText}>Receipt: {payment.receiptNumber}</Text>
                         <Text style={styles.viewReceiptLink}>View Details →</Text>
@@ -309,7 +309,7 @@ export default function PaymentsScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.receiptModalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Hostel Fee Receipt</Text>
+              <Text style={styles.modalTitle}>{selectedPayment?.status==='PAID'?'Hostel Fee Receipt':'Payment reference'}</Text>
               <TouchableOpacity onPress={() => setSelectedPayment(null)}>
                 <Ionicons name="close" size={24} color={Colors.textSecondary} />
               </TouchableOpacity>
@@ -318,7 +318,7 @@ export default function PaymentsScreen() {
             {selectedPayment && (
               <ScrollView showsVerticalScrollIndicator={false}>
                 <View style={styles.receiptTop}>
-                  <Text style={styles.receiptLabel}>Amount Paid</Text>
+                  <Text style={styles.receiptLabel}>{selectedPayment.status==='PAID'?'Amount paid':'Amount submitted'}</Text>
                   <Text style={styles.receiptAmount}>
                     {selectedPayment.amount == null && currentRent == null ? 'Amount unavailable' : `₹${(selectedPayment.amount ?? currentRent).toLocaleString('en-IN')}`}
                   </Text>
@@ -330,16 +330,16 @@ export default function PaymentsScreen() {
                 <View style={styles.receiptSection}>
                   <View style={styles.receiptRow}>
                     <Text style={styles.rowKey}>Hostel</Text>
-                    <Text style={styles.rowVal}>SLG Luxury Ladies PG</Text>
+                    <Text style={styles.rowVal}>{user?.settings?.hostelName}</Text>
                   </View>
                   <View style={styles.receiptRow}>
                     <Text style={styles.rowKey}>Location</Text>
-                    <Text style={styles.rowVal}>KPHB / Kukatpally, Hyderabad</Text>
+                    <Text style={styles.rowVal}>{user?.settings?.locality} · {user?.settings?.city}</Text>
                   </View>
                   <View style={styles.receiptRow}>
                     <Text style={styles.rowKey}>Receipt Number</Text>
                     <Text style={[styles.rowVal, { fontFamily: 'monospace', color: Colors.primary }]}>
-                      {selectedPayment.receiptNumber || 'N/A'}
+                      {selectedPayment.status==='PAID'?selectedPayment.receiptNumber:'Not issued'}
                     </Text>
                   </View>
                   <View style={styles.receiptRow}>
@@ -356,10 +356,10 @@ export default function PaymentsScreen() {
                   </View>
                 </View>
 
-                <View style={styles.verifiedNotice}>
+                {selectedPayment.status==='PAID'&&<View style={styles.verifiedNotice}>
                   <Ionicons name="shield-checkmark" size={16} color="#059669" />
-                  <Text style={styles.verifiedText}>Officially Verified Hostel Payment</Text>
-                </View>
+                  <Text style={styles.verifiedText}>Verified hostel payment</Text>
+                </View>}
               </ScrollView>
             )}
           </View>

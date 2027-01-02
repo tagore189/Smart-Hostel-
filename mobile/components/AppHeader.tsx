@@ -1,5 +1,7 @@
+import {useDisplay} from './Experience';
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
+import {useAuth} from '../app/_layout';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../constants/Theme';
@@ -13,16 +15,16 @@ interface AppHeaderProps {
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
-  title = 'SLG Luxury PG',
+  title = 'Smart Hostel',
   subtitle = 'Home',
   showBack = false,
   avatarUrl,
   showNotification = false,
 }) => {
-  const router = useRouter();
+  const {open,count,dark,t}=useDisplay();const router = useRouter();const {user}=useAuth();
 
   return (
-    <View style={styles.headerContainer}>
+    <View style={[styles.headerContainer,dark&&{backgroundColor:"#211937"}]}>
       <View style={styles.leftSection}>
         {showBack ? (
           <TouchableOpacity
@@ -41,18 +43,22 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         )}
         <View style={styles.textContainer}>
           <Text style={styles.brandTitle} numberOfLines={1}>
-            {title}
+            {user?.settings?.hostelName||title}
           </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
+          <Text style={[styles.subtitle,dark&&{color:"white"}]} numberOfLines={1}>
+            {t(subtitle)}
           </Text>
         </View>
       </View>
 
       <View style={styles.rightSection}>
+ <TouchableOpacity accessibilityRole="button" accessibilityLabel={t("Inbox")+" "+count} style={{minWidth:44,minHeight:44,alignItems:'center',justifyContent:'center'}} onPress={open}>
+ <Ionicons name="notifications-outline" color={dark?'white':Colors.text} size={23}/>
+ {count>0&&<Text style={{position:'absolute',right:0,top:0,color:'white',backgroundColor:'#b5184d',borderRadius:12,paddingHorizontal:5,fontSize:12}}>{count}</Text>}
+ </TouchableOpacity>
         <TouchableOpacity
           style={styles.avatarButton}
-          onPress={() => router.push('/(resident)/profile')}
+          onPress={() => user?.role==="STAFF"?open():router.push(user?.role==='RESIDENT'?'/(resident)/profile':'/(admin)/more')}
           activeOpacity={0.8}
         >
           {avatarUrl ? (

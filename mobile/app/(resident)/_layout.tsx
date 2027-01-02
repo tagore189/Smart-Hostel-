@@ -1,3 +1,4 @@
+import {useDisplay} from '../../components/Experience';
 import React from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -5,7 +6,7 @@ import { Colors } from '../../constants/Theme';
 import { Platform } from 'react-native';
 
 export default function ResidentLayout() {
-  return (
+  const {t}=useDisplay();return (
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -34,7 +35,7 @@ export default function ResidentLayout() {
       <Tabs.Screen
         name="home"
         options={{
-          title: 'Home',
+          title: t('Home'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home" size={size} color={color} />
           ),
@@ -43,7 +44,7 @@ export default function ResidentLayout() {
       <Tabs.Screen
         name="my-stay"
         options={{
-          title: 'My Stay',
+          title: t('My Stay'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="bed" size={size} color={color} />
           ),
@@ -52,7 +53,7 @@ export default function ResidentLayout() {
       <Tabs.Screen
         name="services"
         options={{
-          title: 'Services',
+          title: t('Services'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="grid" size={size} color={color} />
           ),
@@ -61,7 +62,7 @@ export default function ResidentLayout() {
       <Tabs.Screen
         name="notices"
         options={{
-          title: 'Notices',
+          title: t('Notices'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="megaphone" size={size} color={color} />
           ),
@@ -70,7 +71,7 @@ export default function ResidentLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: t('Profile'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-circle" size={size} color={color} />
           ),

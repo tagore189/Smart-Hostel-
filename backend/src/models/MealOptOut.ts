@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IMealOptOut extends Document {
@@ -23,4 +24,5 @@ const MealOptOutSchema = new Schema<IMealOptOut>(
 
 MealOptOutSchema.index({ resident: 1, dateStr: 1, mealType: 1 }, { unique: true });
 
+scoped(MealOptOutSchema);
 export const MealOptOut = mongoose.model<IMealOptOut>('MealOptOut', MealOptOutSchema);

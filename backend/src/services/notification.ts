@@ -18,7 +18,7 @@ export const createNotification = async (params: CreateNotificationParams) => {
       message: params.message,
       type: params.type,
       data: params.data,
-      isRead: false,
+      isRead: false,delivery:['PAYMENT_SUCCESS','RENT_DUE'].includes(params.type)?'inbox':'queued',
     });
 
     emitToUser(params.recipientId.toString(), 'notification:new', {

@@ -24,7 +24,7 @@ import { api } from '../../services/api';
 const { width } = Dimensions.get('window');
 
 export default function HomeScreen() {
-  const { user, resident } = useAuth();
+  const { user, resident,refreshUser } = useAuth();
   const router = useRouter();
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -81,7 +81,7 @@ export default function HomeScreen() {
   };
 
   const handleRefreshAll = () => {
-    refetchDash();
+    void refreshUser();refetchDash();
     refetchPayments();
     refetchMess();
   };
@@ -125,7 +125,7 @@ export default function HomeScreen() {
               <View style={styles.roomBadge}>
                 <Ionicons name="bed-outline" size={14} color="#FFF" />
                 <Text style={styles.roomBadgeText}>
-                  {resident?.roomNumber ? `Room ${resident.roomNumber}` : 'Room unassigned'} · {resident?.bedCode ? `Bed ${resident.bedCode}` : 'Bed unassigned'} · {resident?.floorNumber ? `Floor ${resident.floorNumber}` : 'Floor unassigned'}
+                  {resident?.roomNumber ? `Room ${resident.roomNumber}` : 'Room unassigned'} · {resident?.bedCode ? `Bed ${resident.bedCode}` : 'Bed unassigned'} · {resident?.floorNumber != null ? `Floor ${resident.floorNumber}` : 'Floor unassigned'}
                 </Text>
               </View>
             </View>
@@ -256,7 +256,7 @@ export default function HomeScreen() {
         <View style={styles.hostelInfoCard}>
           <Ionicons name="location" size={16} color={Colors.primary} />
           <Text style={styles.hostelInfoText}>
-            SLG Luxury Ladies PG · KPHB / Kukatpally, Hyderabad
+            {user?.settings?.hostelName} · {user?.settings?.tagline}
           </Text>
         </View>
 

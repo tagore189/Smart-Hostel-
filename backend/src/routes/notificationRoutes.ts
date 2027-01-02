@@ -22,7 +22,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 router.post('/:id/read', async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params;
-    await Notification.findByIdAndUpdate(id, { isRead: true });
+    await Notification.updateOne({_id:id,recipient:req.user?._id}, { isRead: true });
     res.json({ success: true, message: 'Marked as read' });
   } catch (error: any) {
     res.status(500).json({ success: false, message: error.message });

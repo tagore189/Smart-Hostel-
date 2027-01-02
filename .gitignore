@@ -45,3 +45,14 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Android credentials, generated builds and private backups
+google-services.json
+*.jks
+*.keystore
+credentials.json
+*firebase-adminsdk*.json
+*.apk
+*.aab
+*.archive*
+mobile/android/

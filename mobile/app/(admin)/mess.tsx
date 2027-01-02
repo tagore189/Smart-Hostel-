@@ -1,3 +1,4 @@
+import {Kitchen} from '../../components/Work';
 import React, { useState } from 'react';
 import {
   View,
@@ -112,7 +113,7 @@ export default function AdminMessScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <AppHeader subtitle="Mess & Dining Hall Administration" showBack />
+      <AppHeader subtitle="Mess & Dining Hall Administration" showBack /><Kitchen/>
 
       {/* Main Mode Tabs */}
       <View style={styles.mainTabs}>

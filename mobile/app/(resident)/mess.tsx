@@ -1,3 +1,4 @@
+import {day,Diet} from '../../components/Work';
 import React, { useState } from 'react';
 import {
   View,
@@ -22,7 +23,7 @@ import { LoadingView, ErrorView, EmptyView } from '../../components/StateViews';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
 type DayName = typeof DAYS[number];
-const TODAY_INDEX = new Date().getDay();
+
 
 interface MealItem {
   _id?: string;
@@ -44,6 +45,7 @@ interface OptOutItem {
 }
 
 export default function MessScreen() {
+  const TODAY_INDEX=new Date(day()).getUTCDay();
   const queryClient = useQueryClient();
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(TODAY_INDEX);
   const selectedDayName: DayName = DAYS[selectedDayIndex];
@@ -73,25 +75,21 @@ export default function MessScreen() {
   });
 
   // Opt-out Query
-  const { data: optOutsData, refetch: refetchOptOuts } = useQuery({
+  const { error:loadError, data: optOutsData, refetch: refetchOptOuts } = useQuery({
     queryKey: ['mess-opt-outs'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/mess/opt-out');
+      const res = await api.get('/mess/opt-out');
         return (res.data || []) as OptOutItem[];
-      } catch {
-        return [];
-      }
     },
   });
 
   // Toggle Opt-Out Mutation
   const optOutMutation = useMutation({
     mutationFn: async ({ mealType }: { mealType: string }) => {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = day();
       return await api.post('/mess/opt-out', {
         mealType,
-        dateStr: todayStr,
+        dateStr: day((selectedDayIndex-TODAY_INDEX+7)%7),
         reason: 'Resident opted out via app',
       });
     },
@@ -108,7 +106,7 @@ export default function MessScreen() {
   const feedbackMutation = useMutation({
     mutationFn: async () => {
       if (!feedbackMeal) return;
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = day();
       return await api.post('/mess/feedback', {
         mealType: feedbackMeal.mealType,
         dateStr: todayStr,
@@ -163,17 +161,18 @@ export default function MessScreen() {
     return (aIdx === -1 ? 99 : aIdx) - (bIdx === -1 ? 99 : bIdx);
   });
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = day();
   const isSelectedToday = selectedDayIndex === TODAY_INDEX;
 
   const isOptedOut = (mealType: string) => {
-    if (!isSelectedToday || !optOutsData) return false;
-    return optOutsData.some((o: OptOutItem) => o.mealType === mealType && o.dateStr === todayStr);
+    if (!optOutsData) return false;
+    return optOutsData.some((o: OptOutItem) => o.mealType === mealType && o.dateStr === day((selectedDayIndex-TODAY_INDEX+7)%7));
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <AppHeader subtitle="Mess & Dining Menu" showBack />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
 
       {/* Day Selector Bar */}
       <View style={styles.daySelectorContainer}>
@@ -223,17 +222,17 @@ export default function MessScreen() {
             />
           }
         >
-          {/* Day Title & Subheader */}
+          <Diet/>
           <View style={styles.dayHeader}>
             <View>
               <Text style={styles.dayTitle}>{selectedDayName}'s Dining</Text>
               <Text style={styles.daySubtitle}>
-                {isSelectedToday ? "Today's Fresh Meals · North & South Indian" : `Menu for ${selectedDayName}`}
+                {isSelectedToday ? "Today’s menu" : `Menu for ${selectedDayName}`}
               </Text>
             </View>
             <View style={styles.dietBadge}>
               <Ionicons name="leaf" size={14} color="#059669" />
-              <Text style={styles.dietText}>100% Hygienic</Text>
+              <Text style={styles.dietText}>Menu</Text>
             </View>
           </View>
 
@@ -291,7 +290,7 @@ export default function MessScreen() {
                     </View>
 
                     {/* Meal Actions (Opt-Out & Feedback) for Today */}
-                    {isSelectedToday && (
+                    {!loadError && (
                       <View style={styles.mealActionRow}>
                         <TouchableOpacity
                           style={[styles.optOutBtn, optedOut && styles.optOutBtnActive]}
@@ -308,13 +307,13 @@ export default function MessScreen() {
                           </Text>
                         </TouchableOpacity>
 
-                        <TouchableOpacity
+                        {isSelectedToday&&<TouchableOpacity
                           style={styles.feedbackBtn}
                           onPress={() => setFeedbackMeal(meal)}
                         >
                           <Ionicons name="chatbubble-ellipses-outline" size={16} color={Colors.primary} />
                           <Text style={styles.feedbackBtnText}>Rate & Feedback</Text>
-                        </TouchableOpacity>
+                        </TouchableOpacity>}
                       </View>
                     )}
                   </Card>
@@ -323,7 +322,8 @@ export default function MessScreen() {
             })
           )}
 
-          {/* Standard Mess Timings Card */}
+          <Text style={styles.sectionHeader}>Meal changes · {day((selectedDayIndex-TODAY_INDEX+7)%7)}</Text>
+          <Text style={styles.noItemsText}>IST cutoff · Breakfast 07:00 · Lunch 11:00 · Snacks 15:00 · Dinner 18:00</Text>
           <Text style={styles.sectionHeader}>Dining Hall Timings</Text>
           <Card variant="lavender">
             {[
@@ -363,7 +363,7 @@ export default function MessScreen() {
             </View>
 
             <Text style={styles.modalDesc}>
-              Help us maintain authentic taste and high kitchen hygiene standards at SLG.
+              Help us maintain authentic taste and high kitchen hygiene standards in the hostel.
             </Text>
 
             {/* Overall Rating */}

@@ -25,7 +25,7 @@ export default function ChangePasswordScreen() {
   return <SafeAreaView style={styles.safe}>
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.card}>
-        <Text style={styles.kicker}>SLG LUXURY LADIES PG</Text>
+        <Text style={styles.kicker}>SMART HOSTEL</Text>
         <Text style={styles.title}>Set your password</Text>
         <Text style={styles.copy}>Welcome, {user?.name || 'resident'}. For your security, set a personal password before continuing.</Text>
         <TextInput style={styles.input} placeholder="Temporary password" value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry autoCapitalize="none" />

@@ -1,3 +1,4 @@
+import {scoped} from '../config/scope';
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IMealFeedback extends Document {
@@ -26,4 +27,5 @@ const MealFeedbackSchema = new Schema<IMealFeedback>(
   { timestamps: true }
 );
 
+scoped(MealFeedbackSchema);
 export const MealFeedback = mongoose.model<IMealFeedback>('MealFeedback', MealFeedbackSchema);

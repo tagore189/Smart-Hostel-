@@ -17,15 +17,11 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { api } from '../../services/api';
 
 export default function NoticesScreen() {
-  const { data, isLoading, refetch, isRefetching } = useQuery({
+  const { error:loadError, data, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ['notices'],
     queryFn: async () => {
-      try {
-        const res = await api.get('/notices');
+      const res = await api.get('/notices');
         return res.data || res.notices || [];
-      } catch {
-        return [];
-      }
     },
   });
 
@@ -70,6 +66,7 @@ export default function NoticesScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <AppHeader subtitle="Notices" />
+      {!!loadError&&<Text accessibilityRole="alert" style={{color:'#a51d35',padding:14}}>Unable to load current data. Check your connection and retry.</Text>}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -81,7 +78,7 @@ export default function NoticesScreen() {
         <Text style={styles.pageTitle}>Notices & Announcements</Text>
         <Text style={styles.pageSubtitle}>Stay updated with hostel news</Text>
 
-        {notices.length === 0 && !isLoading ? (
+        {notices.length === 0 && !loadError && !isLoading ? (
           <View style={styles.emptyState}>
             <Ionicons name="megaphone-outline" size={52} color={Colors.textMuted} />
             <Text style={styles.emptyTitle}>No Notices Yet</Text>
