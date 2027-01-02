@@ -82,14 +82,14 @@ export default function RootLayout() {
 
   // Protect routes with role-based routing
   useEffect(() => {
-    if (isLoading || !ready || segments.length === 0) return;
+    if (isLoading || !ready) return;
 
     const inAuthGroup = segments[0] === '(auth)';
     const inAdminGroup = (segments[0] as string) === '(admin)';
     const inResidentGroup = (segments[0] as string) === '(resident)';
 
     if (!user) {
-      if (!inAuthGroup) {
+      if (!inAuthGroup && segments.length > 0) {
         router.replace('/(auth)/login');
       }
       return;
@@ -110,7 +110,7 @@ export default function RootLayout() {
     const isAdminRole = ['ADMIN', 'WARDEN', 'SUPER_ADMIN'].includes(user.role);
 
     // If authenticated user lands in (auth) group, redirect based on role
-    if (inAuthGroup) {
+    if (inAuthGroup || segments.length === 0) {
       if (isAdminRole) {
         router.replace('/(admin)/dashboard' as any);
       } else {
@@ -277,10 +277,9 @@ export default function RootLayout() {
       }}
     >
       <QueryClientProvider client={queryClient}>
-        <Experience key={user?.id||"guest"} user={user} signOut={signOut}><StatusBar style="dark" />
+        <Experience user={user} signOut={signOut}><StatusBar style="dark" />
         <Stack
-          key={user?.hostel || 'primary'}
-          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+          screenOptions={{ headerShown: false, animation: 'none' }}
         >
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(resident)" />

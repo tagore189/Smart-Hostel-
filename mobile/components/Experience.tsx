@@ -114,10 +114,17 @@ export function Experience({
       throw Error('Authentication cancelled.');
     lock(false);
   };
-  useEffect(() => {
+  const [loadedFor, loaded] = useState<string | null>(null);
+  React.useLayoutEffect(() => {
+    loaded(null);
+    lock(true);
+    night(false);
+    language(false);
+    enable(false);
+    intro(false);
+    visible(false);
     if (!id) return;
     let live = true;
-    lock(true);
     Secure.getItemAsync('prefs.' + id)
       .then((value) => {
         if (!live) return;
@@ -127,9 +134,14 @@ export function Experience({
         enable(!!p.protect);
         lock(!!p.protect);
         intro(!value);
-        visible(!value);
+        loaded(id);
       })
-      .catch(() => Alert.alert('Could not load device settings'));
+       .catch(() => {
+        if (live) {
+          loaded(id);
+          Alert.alert('Could not load device settings', 'Unlock or sign out to continue.');
+        }
+      });
     return () => {
       live = false;
     };
@@ -153,10 +165,10 @@ export function Experience({
   const inbox = useQuery({
     queryKey: ['inbox', id, user?.hostel],
     queryFn: async () => (await api.get('/notifications')).data,
-    enabled: !!id && !locked,
+    enabled: !!id && loadedFor === id && !locked,
     refetchInterval: 30000,
   });
-  const items: any[] = inbox.data || [];
+  const items: any[] = Array.isArray(inbox.data) ? inbox.data : [];
   function run(fn: () => Promise<any>) {
     if (busy) return;
     wait(true);
@@ -227,7 +239,7 @@ export function Experience({
       value={{ open: () => visible(true), count: items.filter((x) => !x.isRead).length, dark, t }}
     >
       {children}
-      <Modal visible={!!id && (locked || show)} onRequestClose={close} animationType="none">
+      {id && (loadedFor !== id || locked || show) && <Modal visible onRequestClose={close} animationType="none">
         <ScrollView
           style={{ backgroundColor: bg }}
           contentContainerStyle={{ padding: 24, paddingTop: 52, gap: 14 }}
@@ -235,7 +247,7 @@ export function Experience({
           <Text style={{ color: ink, fontSize: 26, fontWeight: '800' }}>
             {locked ? 'Smart Hostel' : t('Inbox')}
           </Text>
-          {locked ? (
+          {loadedFor !== id ? <Text style={{ color: ink }}>Loading device settings…</Text> : locked ? (
             <>
               {action('Unlock', unlock, true)}
               {action('Sign out', signOut)}
@@ -338,7 +350,7 @@ export function Experience({
             </>
           )}
         </ScrollView>
-      </Modal>
+      </Modal>}
     </Context.Provider>
   );
 }

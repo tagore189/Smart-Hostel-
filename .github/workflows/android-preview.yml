@@ -8,6 +8,10 @@ permissions:
   contents: read
 jobs:
   preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [preview, owner]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -30,6 +34,9 @@ jobs:
           java-version: 17
           cache: gradle
           cache-dependency-path: mobile/package-lock.json
+      - name: Prepare isolated signup simulation
+        if: matrix.scenario == 'owner'
+        run: python scripts/owner-fixture.py
       - run: npm ci --no-audit && npm run typecheck
       - name: Prepare a separate test application
         run: |
@@ -49,11 +56,14 @@ jobs:
       - name: Verify offline startup on Android
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 36
+          target: google_apis
+          profile: pixel_6
           arch: x86_64
           disable-animations: true
-          script: bash mobile/scripts/check-launch.sh
+          script: bash mobile/scripts/check-launch.sh ${{ matrix.scenario }}
       - uses: actions/upload-artifact@v4
+        if: matrix.scenario == 'preview'
         with:
           name: SmartHostel-Preview
           path: mobile/SmartHostel-Preview.apk
