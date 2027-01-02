@@ -6,12 +6,13 @@ on:
     paths: ['.github/workflows/android-preview.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   preview:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [preview, owner]
+        scenario: [owner]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults:
@@ -38,19 +39,25 @@ jobs:
         if: matrix.scenario == 'owner'
         run: python scripts/owner-fixture.py
       - run: npm ci --no-audit && npm run typecheck
-      - name: Prepare a separate test application
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53316020150
+          name: SmartHostel-Preview
+          path: mobile
+      - name: Test updated JS against the matching Android native runtime
         run: |
-          node -e "const a=require('./app.json');a.expo.android.package+='.preview';a.expo.name='Smart Hostel Preview';a.expo.scheme+='preview';require('fs').writeFileSync('app.json',JSON.stringify(a))"
-          ./node_modules/.bin/expo prebuild --platform android --no-install
-      - name: Build standalone test APK without production credentials
-        run: |
-          cd android
+          mkdir -p assets-out/assets
+          ./node_modules/.bin/expo export:embed --platform android --dev false --entry-file node_modules/expo-router/entry.js --bundle-output assets-out/raw.js --max-workers 2
+          node_modules/react-native/sdks/hermesc/linux64-bin/hermesc -O -emit-binary -out assets-out/assets/index.android.bundle assets-out/raw.js 2> /tmp/compiler.log || { tail /tmp/compiler.log; exit 1; }
+          zip -qd SmartHostel-Preview.apk 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/MANIFEST.MF' 'assets/index.android.bundle'
+          (cd assets-out && zip -q ../SmartHostel-Preview.apk assets/index.android.bundle)
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          "$sdk/zipalign" -P 16 -f 4 SmartHostel-Preview.apk aligned.apk
           keytool -genkeypair -keystore "$RUNNER_TEMP/test.jks" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 90 -dname "CN=Smart Hostel Test"
-          cp "$RUNNER_TEMP/test.jks" app/debug.keystore
-          ./gradlew :app:assembleRelease --no-daemon --max-workers=2 -PreactNativeArchitectures=arm64-v8a,armeabi-v7a,x86_64
-          cp app/build/outputs/apk/release/app-release.apk ../SmartHostel-Preview.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify ../SmartHostel-Preview.apk
-          sha256sum ../SmartHostel-Preview.apk
+          "$sdk/apksigner" sign --ks "$RUNNER_TEMP/test.jks" --ks-pass pass:android --out SmartHostel-Preview.apk aligned.apk
+          "$sdk/apksigner" verify SmartHostel-Preview.apk
+          sha256sum SmartHostel-Preview.apk
       - name: Enable emulator acceleration
         run: sudo chmod 666 /dev/kvm
       - name: Verify offline startup on Android

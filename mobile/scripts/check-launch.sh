@@ -35,7 +35,7 @@ for launch in first restart; do
   if [ "$shown" != yes ]; then
     grep -oE '(text|content-desc)="[^"]+"' /tmp/login.xml | head -25 || true
     adb logcat -b crash -d | head -80
-    adb logcat -d | grep -Ei 'ReactNative|smarthostel|hermes|Fatal signal|SoLoader' | tail -70
+    adb logcat -d | grep -Ei 'ReactNative|smarthostel|hermes|Fatal signal|SoLoader' | tail -320
     exit 1
   fi
 done
