@@ -1,9 +1,9 @@
 import {Experience,clearOffline} from '../components/Experience';
 import React, { useEffect, useState, createContext, useContext } from 'react';
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { View, ActivityIndicator, StyleSheet, Alert, AppState } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, Alert, AppState } from 'react-native';
 import { getToken, saveToken, clearAuthStorage } from '../services/storage';
 import { api, selectHostel, listenForExpiry } from '../services/api';
 import { Colors } from '../constants/Theme';
@@ -52,6 +52,7 @@ export default function RootLayout() {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  const ready = !!useRootNavigationState()?.key;
   const segments: readonly string[] = useSegments();
 
   // Restore and validate the secure session with the backend before routing.
@@ -81,7 +82,7 @@ export default function RootLayout() {
 
   // Protect routes with role-based routing
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !ready || segments.length === 0) return;
 
     const inAuthGroup = segments[0] === '(auth)';
     const inAdminGroup = (segments[0] as string) === '(admin)';
@@ -141,7 +142,7 @@ export default function RootLayout() {
       router.replace('/(admin)/dashboard' as any);
       return;
     }
-  }, [user, resident, segments, isLoading]);
+  }, [ready, user, resident, segments, isLoading]);
 
   const signIn = async (identifier: string, password: string) => {
     const response = await api.post<any>('/auth/login', { identifier, password });
@@ -252,6 +253,8 @@ export default function RootLayout() {
   if (isLoading) {
     return (
       <View style={styles.loader}>
+        <Text style={{ fontSize: 24, fontWeight: '700', color: Colors.primary }}>Smart Hostel</Text>
+        <Text style={{ marginVertical: 16 }}>Checking your saved session…</Text>
         <ActivityIndicator size="large" color={Colors.primary} />
       </View>
     );

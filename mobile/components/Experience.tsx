@@ -2,7 +2,7 @@ import React, { useState, useEffect, useContext, createContext } from 'react';
 import { Alert, AppState, Linking, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import * as Secure from 'expo-secure-store';
 import * as Local from 'expo-local-authentication';
-import * as Push from 'expo-notifications';
+
 import Constants from 'expo-constants';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../services/api';
@@ -39,12 +39,14 @@ const words: Record<string, string> = {
 const identity = (s: string) => s;
 const Context = createContext({ open: () => {}, count: 0, dark: false, t: identity });
 export const useDisplay = () => useContext(Context);
-Push.setNotificationHandler({
+const Push: typeof import('expo-notifications') | null = Constants.expoConfig?.extra?.pushConfigured
+  ? require('expo-notifications') : null;
+Push?.setNotificationHandler({
   handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
 async function register() {
   const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-  if (!projectId || !Constants.expoConfig?.extra?.pushConfigured)
+  if (!projectId || !Push)
     throw Error('Push needs a linked Expo project and Firebase build. Your inbox still works.');
   await Push.setNotificationChannelAsync('hostel', {
     name: 'Hostel',
@@ -137,15 +139,15 @@ export function Experience({
     const a = AppState.addEventListener('change', (s) => {
       if (s === 'background' && protect) lock(true);
     });
-    const b = Push.addNotificationReceivedListener(() => void cache.invalidateQueries());
-    const c = Push.addNotificationResponseReceivedListener(() => {
+    const b = Push?.addNotificationReceivedListener(() => void cache.invalidateQueries());
+    const c = Push?.addNotificationResponseReceivedListener(() => {
       visible(true);
       void cache.invalidateQueries();
     });
     return () => {
       a.remove();
-      b.remove();
-      c.remove();
+      b?.remove();
+      c?.remove();
     };
   }, [id, protect]);
   const inbox = useQuery({

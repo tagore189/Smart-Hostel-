@@ -1,5 +1,5 @@
 import {Desk} from '../../components/Experience';
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   Image,
-  Animated,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -35,24 +34,6 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-
-  React.useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 700,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0,
-        duration: 700,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
-
   const handleLogin = async () => {
     if (!identifier.trim() || !password.trim()) {
       Alert.alert('Missing Fields', 'Please enter your email/phone and password.');
@@ -86,12 +67,7 @@ export default function LoginScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <Animated.View
-            style={[
-              styles.headerSection,
-              { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
-            ]}
-          >
+          <View style={styles.headerSection}>
             <Image
               source={require('../../assets/emblem.png')}
               style={styles.logo}
@@ -99,14 +75,9 @@ export default function LoginScreen() {
             />
             <Text style={styles.appName}>Smart Hostel</Text>
             <Text style={styles.tagline}>One app for owners, staff and residents</Text>
-          </Animated.View>
+          </View>
 
-          <Desk/><Animated.View
-            style={[
-              styles.formCard,
-              { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
-            ]}
-          >
+          <Desk/><View style={styles.formCard}>
             <Text style={styles.welcomeTitle}>{owner?'Create your hostel':invited?'Accept invitation':'Welcome back'}</Text>
             <Text style={styles.welcomeSubtitle}>{owner?'Create a private workspace for your hostel. Use your own contact details.':invited?'Enter the email or phone number registered by your hostel and the temporary password from your invitation. It expires after 24 hours.':'Sign in with your registered email or phone.'}</Text>
             {owner && ([
@@ -194,7 +165,7 @@ export default function LoginScreen() {
                 <Text style={styles.link}>Join with an invitation</Text>
               </TouchableOpacity>
             </>:<TouchableOpacity accessibilityRole="button" disabled={loading} onPress={()=>choose('login')} style={styles.secondary}><Text style={styles.link}>Back to sign in</Text></TouchableOpacity>}
-          </Animated.View>
+          </View>
 
           {/* Footer */}
           <View style={styles.footer}>
