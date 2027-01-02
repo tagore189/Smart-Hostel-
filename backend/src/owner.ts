@@ -5,6 +5,13 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import mongoose from 'mongoose';
 async function main() {
+  // Older Render services start with "npm run owner && npm start".
+  // Never create or reset an account implicitly during a web service restart.
+  if (process.env.RENDER === 'true' && !process.argv[2]) {
+    console.log('Owner signup is in the app. Use npm start as the Render start command.');
+    return;
+  }
+  if (process.argv[2] && !['bootstrap','recover'].includes(process.argv[2])) throw new Error();
   const e = z
     .object({
       MONGODB_URI: z.string().min(1),
