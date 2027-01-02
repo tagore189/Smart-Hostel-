@@ -23,7 +23,8 @@ for launch in first restart; do
   done
   if [ "$shown" != yes ]; then
     head -c 1300 /tmp/login.xml || true
-    adb logcat -d 'ReactNativeJS:V' 'AndroidRuntime:E' '*:E' | tail -120
+    adb logcat -b crash -d | head -80
+    adb logcat -d | grep -Ei 'ReactNative|smarthostel|hermes|Fatal signal|SoLoader' | tail -70
     exit 1
   fi
 done
