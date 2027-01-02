@@ -1,0 +1,55 @@
+name: Android 16 preview startup
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Preview workflow run ID
+        required: true
+        type: string
+  push:
+    branches: ['feature/android-hostel-phases-1-4']
+    paths: ['.github/workflows/android-compat.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        build: ${{ inputs.build && fromJSON(format('[{0}]', inputs.build)) || fromJSON('[53310363028,53312487589]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wait for the preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ matrix.build }}
+        run: |
+          [[ "$BUILD" =~ ^[0-9]+$ ]]
+          for i in {1..50}; do
+            result=$(gh run view "$BUILD" --json conclusion -q .conclusion)
+            if [ "$result" = success ]; then exit 0; fi
+            if [ -n "$result" ]; then echo "$result"; exit 1; fi
+            sleep 20
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ matrix.build }}
+          name: SmartHostel-Preview
+          path: mobile
+      - run: sudo chmod 666 /dev/kvm && sha256sum mobile/SmartHostel-Preview.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb shell getprop ro.product.cpu.abilist
+            bash mobile/scripts/check-launch.sh
