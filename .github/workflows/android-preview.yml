@@ -28,6 +28,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+          cache: gradle
+          cache-dependency-path: mobile/package-lock.json
       - run: npm ci --no-audit && npm run typecheck
       - name: Prepare a separate test application
         run: |
