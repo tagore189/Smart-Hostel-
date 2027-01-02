@@ -71,7 +71,7 @@ export const authenticate = async (req: AuthRequest, res: Response, next: NextFu
     const requested = req.get('X-Hostel');
     let selected = user.hostel ?? null;
     if (requested && requested !== (selected ?? primary)) {
-      if (user.role !== 'SUPER_ADMIN' || !(await HostelSettings.exists({ hostel: requested }))) {
+      if (user.role !== 'SUPER_ADMIN' || !(await HostelSettings.exists({ hostel: requested, portfolio: user.hostel ?? null }))) {
         res.status(403).json({ success: false, message: 'Hostel access denied.' });
         return;
       }

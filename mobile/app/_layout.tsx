@@ -15,6 +15,7 @@ interface AuthContextType {
   token: string | null;
   isLoading: boolean;
   signIn: (identifier: string, password: string) => Promise<void>;
+  registerOwner: (details: Record<string,string>) => Promise<void>;
   devSignIn: (role?: string) => Promise<void>;
   signOut: () => Promise<void>;
   switchHostel: (id: string | null) => Promise<void>;
@@ -28,6 +29,7 @@ export const AuthContext = createContext<AuthContextType>({
   token: null,
   isLoading: true,
   signIn: async () => {},
+  registerOwner: async () => {},
   devSignIn: async () => {},
   signOut: async () => {},
   switchHostel: async () => {},
@@ -153,6 +155,18 @@ export default function RootLayout() {
     }
   };
 
+  const registerOwner = async (details: Record<string,string>) => {
+    const result = await api.post('/auth/register-owner', details);
+    if (!result.success || !result.token || !result.user) throw new Error('Please sign in to continue.');
+    selectHostel(null);
+    queryClient.clear();
+    await clearOffline().catch(() => {});
+    await saveToken(result.token);
+    setResident(null);
+    setToken(result.token);
+    setUser(result.user);
+  };
+
   const devSignIn = async (role: string = 'RESIDENT') => {
     const response = await api.post<any>('/auth/dev-login', { role });
     if (response.success) {
@@ -251,6 +265,7 @@ export default function RootLayout() {
         token,
         isLoading,
         signIn,
+        registerOwner,
         devSignIn,
         signOut,
         switchHostel,

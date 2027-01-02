@@ -1,3 +1,5 @@
+import {registerOwner} from '../controllers/onboarding';
+import {limit} from '../middleware/limits';
 import { User } from '../models/User';
 import { AuthRequest } from '../middleware/auth';
 import { revokeSockets } from '../services/socket';
@@ -8,6 +10,7 @@ import { env } from '../config/env';
 
 const router = Router();
 
+router.post('/register-owner', limit(5), registerOwner);
 router.post('/login', login);
 router.post('/forgot', async (req, res, next) => {
   try {

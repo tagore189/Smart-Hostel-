@@ -87,6 +87,10 @@ export default function AdminDashboardScreen() {
             </TouchableOpacity>
           </View>
 
+           {user?.role==='SUPER_ADMIN' && !user?.settings?.phoneWarden && <TouchableOpacity style={{borderRadius:16,backgroundColor:Colors.primaryLight,padding:18,marginBottom:16}} accessibilityRole="button" onPress={()=>router.push('/(admin)/owner' as any)}>
+            <Text style={{fontWeight:'800',color:Colors.primaryDark,fontSize:17}}>Finish setting up your hostel →</Text>
+            <Text style={{color:Colors.text,lineHeight:21,marginTop:6}}>Edit your address and desk numbers in Owner console. Then add rooms and invite residents.</Text>
+          </TouchableOpacity>}
           {/* Active Emergency Alert Banner */}
           {stats?.recentAlerts && stats.recentAlerts.length > 0 && stats.recentAlerts[0].status !== 'RESOLVED' && (
             <TouchableOpacity

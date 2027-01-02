@@ -1,3 +1,4 @@
+import {portfolios} from './portfolios';
 import { User } from '../models';
 export async function operationsTests(
   request: any,
@@ -46,6 +47,7 @@ export async function operationsTests(
     (await call('/admin/owner/overview', undefined, 'GET', undefined, warden)).status === 403,
     'Wardens cannot open owner controls',
   );
+  await portfolios(request,assert,token,settings);
   const created = await check('Create second property', '/admin/owner/hostels', settings);
   const site = created.hostel;
   const blank = await call('/admin/owner/settings', { ...settings, standardMonthlyRent: -1 }, 'PUT', site);

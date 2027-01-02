@@ -15,10 +15,10 @@ const BuildingSchema = new Schema<IBuilding>(
   {
     name: { type: String, required: true },
     address: { type: String, required: true },
-    locality: { type: String, default: 'KPHB / Kukatpally' },
-    city: { type: String, default: 'Hyderabad' },
-    state: { type: String, default: 'Telangana' },
-    pincode: { type: String, default: '500072' },
+    locality: { type: String, default: '' },
+    city: { type: String, default: '' },
+    state: { type: String, default: '' },
+    pincode: { type: String, default: '' },
     totalFloors: { type: Number, default: 4 },
   },
   { timestamps: true }

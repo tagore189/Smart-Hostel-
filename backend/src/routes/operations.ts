@@ -142,10 +142,10 @@ const settings = z.object({
   securityDepositAmount: deposit,
   rules: z.array(z.string().trim().min(1).max(500)).max(50),
 });
-async function configure(hostel: string | null, body: unknown) {
+async function configure(hostel: string | null, body: unknown, portfolio: string | null) {
   const data = settings.parse(body);
   const saved = await HostelSettings.findOneAndUpdate(
-    { hostel },
+    { hostel, portfolio },
     { $set: data },
     { new: true, upsert: true },
   );
@@ -165,16 +165,16 @@ async function configure(hostel: string | null, body: unknown) {
 }
 router.post(
   '/owner/hostels',
-  action((q) => configure(randomUUID(), q.body)),
+  action((q) => configure(randomUUID(), q.body, q.user!.hostel ?? null)),
 );
 router.put(
   '/owner/settings',
-  action((q) => configure(property(), q.body)),
+  action((q) => configure(property(), q.body, q.user!.hostel ?? null)),
 );
 router.get(
   '/owner/overview',
-  action(async () => {
-    const sites = await HostelSettings.find().sort({ createdAt: 1 }).lean();
+  action(async (q) => {
+    const sites = await HostelSettings.find({portfolio:q.user!.hostel ?? null}).sort({ createdAt: 1 }).lean();
     const month = new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
     const list = await Promise.all(
       sites.map((s) =>

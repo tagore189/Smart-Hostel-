@@ -25,7 +25,7 @@ async function pack() {
   const output = path.resolve(dir);
   fs.mkdirSync(output);
   fs.mkdirSync(path.join(output, 'downloads'));
-  const file = 'downloads/slg-luxury-ladies-pg.apk';
+  const file = 'downloads/smart-hostel.apk';
   fs.copyFileSync(apk, path.join(output, file));
   const sha256 = crypto.createHash('sha256').update(fs.readFileSync(apk)).digest('hex');
   fs.writeFileSync(

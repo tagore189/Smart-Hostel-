@@ -235,7 +235,7 @@ export default function EmergencyScreen() {
         )}
 
         {/* SECTION 3: NATIONAL EMERGENCY SERVICES */}
-        <Text style={styles.sectionHeading}>National Helplines & Women Safety</Text>
+        <Text style={styles.sectionHeading}>Helplines</Text>
         {nationalHelplines.length === 0 && <Text style={styles.contactPhone}>Emergency contact details are not configured yet.</Text>}
         {nationalHelplines.map((item: any, idx: number) => (
           <Card key={idx} style={styles.contactCard}>

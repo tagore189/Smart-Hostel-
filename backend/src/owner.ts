@@ -1,3 +1,4 @@
+import { inProperty } from './config/scope';
 import { connectDB, closeDB } from './config/db';
 import { User, HostelSettings, AuditLog } from './models';
 import bcrypt from 'bcryptjs';
@@ -20,7 +21,7 @@ async function main() {
   await connectDB();
   await mongoose.connection.transaction(async () => {
     const passwordHash = await bcrypt.hash(e.OWNER_TEMP_PASSWORD, 12);
-    const user = await User.findOne({ role: 'SUPER_ADMIN' });
+    const user = await User.findOne({ role: 'SUPER_ADMIN', ...(process.argv[2] === 'recover' ? {email:e.OWNER_EMAIL.toLowerCase()} : {hostel:null}) });
     const temporaryUntil = new Date(Date.now() + 86400000);
     if (user) {
       if (process.argv[2] !== 'recover' || user.email !== e.OWNER_EMAIL.toLowerCase()) throw new Error();
@@ -38,8 +39,8 @@ async function main() {
         mustChangePassword: true,
       });
     }
-    await HostelSettings.updateOne({ hostel: null }, { $setOnInsert: { hostel: null } }, { upsert: true });
-    await AuditLog.create({ action: user ? 'OWNER_RECOVERY' : 'OWNER_SETUP', entity: 'User' });
+    if (!user) await HostelSettings.updateOne({ hostel: null }, { $setOnInsert: { hostel: null } }, { upsert: true });
+    await inProperty(user?.hostel ?? null, () => AuditLog.create({ action: user ? 'OWNER_RECOVERY' : 'OWNER_SETUP', entity: 'User' }));
   });
   console.log('Owner password expires in 24 hours. Change it at first sign-in.');
 }

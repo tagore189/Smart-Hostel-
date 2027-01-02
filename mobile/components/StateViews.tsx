@@ -74,7 +74,7 @@ export function ErrorView({ error, onRetry, title }: ErrorViewProps) {
       iconName = 'search-outline';
     } else if (error.statusCode === 408 || error.statusCode === 0) {
       displayTitle = 'Connection Issue';
-      message = 'Unable to reach SLG Hostel servers. Check your internet connection.';
+      message = 'Unable to reach Smart Hostel servers. Check your internet connection.';
       iconName = 'wifi-outline';
     } else if (error.statusCode >= 500) {
       displayTitle = 'Server Unavailable';

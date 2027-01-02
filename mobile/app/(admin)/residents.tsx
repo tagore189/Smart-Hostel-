@@ -130,7 +130,7 @@ export default function Residents() {
       <Box>
         <Row>
           <Heading>Resident directory</Heading>
-          <Button label="+ Check in" disabled={!canMove} active onPress={add} />
+          <Button label="+ Check in & invite" disabled={!canMove} active onPress={add} />
         </Row>
         <Field
           label="Search by name, room or phone"
@@ -269,7 +269,7 @@ export default function Residents() {
             </>
           ) : (
             <>
-              {panel === 'Check in' && picker}
+              {panel === 'Check in' && <><Note>After check-in, share the temporary password privately. The resident can join using their registered email or phone within 24 hours.</Note>{picker}</>}
               <Heading>Personal details</Heading>
               {field('name', 'Full name')}
               {field('email', 'Email')}

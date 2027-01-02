@@ -29,8 +29,7 @@ router.get('/health', (req, res) => {
   if(mongoose.connection.readyState!==1){res.status(503).json({status:'unavailable'});return}
   res.json({
     status: 'online',
-    app: 'SLG Luxury Ladies PG API',
-    location: 'KPHB / Kukatpally, Hyderabad, Telangana',
+    app: 'Smart Hostel API',
     timestamp: new Date(),
   });
 });

@@ -15,7 +15,7 @@ interface AppHeaderProps {
 }
 
 export const AppHeader: React.FC<AppHeaderProps> = ({
-  title = 'SLG Luxury PG',
+  title = 'Smart Hostel',
   subtitle = 'Home',
   showBack = false,
   avatarUrl,

@@ -81,7 +81,7 @@ export const apiRequest = async <T = any>(endpoint: string, options: RequestInit
       throw err;
     }
     throw new ApiError(
-      err.message || 'Unable to connect to SLG Hostel servers. Please check your internet.',
+      err.message || 'Unable to connect to Smart Hostel servers. Please check your internet.',
       0,
     );
   }

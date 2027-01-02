@@ -52,8 +52,8 @@ export const env = {
   JWT_SECRET: getJwtSecret(),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '1d',
   CLIENT_URL: clientUrl,
-  HOSTEL_NAME: process.env.HOSTEL_NAME || 'SLG Luxury Ladies PG',
-  HOSTEL_CITY: process.env.HOSTEL_CITY || 'Hyderabad',
-  HOSTEL_LOCALITY: process.env.HOSTEL_LOCALITY || 'KPHB / Kukatpally',
-  HOSTEL_STATE: process.env.HOSTEL_STATE || 'Telangana',
+  HOSTEL_NAME: process.env.HOSTEL_NAME || 'Smart Hostel',
+  HOSTEL_CITY: process.env.HOSTEL_CITY || '',
+  HOSTEL_LOCALITY: process.env.HOSTEL_LOCALITY || '',
+  HOSTEL_STATE: process.env.HOSTEL_STATE || '',
 };

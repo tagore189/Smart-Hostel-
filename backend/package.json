@@ -1,7 +1,7 @@
 {
   "name": "slg-hostel-backend",
   "version": "1.0.0",
-  "description": "Backend API for SLG Luxury Ladies PG Mobile Application",
+  "description": "Backend API for Smart Hostel Mobile Application",
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc",

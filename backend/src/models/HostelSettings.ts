@@ -1,6 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IHostelSettings extends Document {
+  portfolio?: string|null;
   hostel?: string|null;
   hostelName: string;
   tagline: string;
@@ -26,16 +27,17 @@ export interface IHostelSettings extends Document {
 
 const HostelSettingsSchema = new Schema<IHostelSettings>(
   {
+    portfolio: {type:String,default:null,immutable:true,index:true},
     hostel: {type:String,default:null,unique:true},
-    hostelName: { type: String, default: 'SLG Luxury Ladies PG', required: true },
-    tagline: { type: String, default: 'Premium & Secure Coliving for Women' },
+    hostelName: { type: String, default: 'Smart Hostel', required: true },
+    tagline: { type: String, default: 'Your hostel, in one place' },
     doorOrPlotNumber: { type: String, default: '' },
     streetName: { type: String, default: '' },
-    locality: { type: String, default: 'KPHB / Kukatpally', required: true },
+    locality: { type: String, default: '' },
     landmark: { type: String, default: '' },
-    city: { type: String, default: 'Hyderabad', required: true },
-    state: { type: String, default: 'Telangana', required: true },
-    pincode: { type: String, default: '500072' },
+    city: { type: String, default: '' },
+    state: { type: String, default: '' },
+    pincode: { type: String, default: '' },
     country: { type: String, default: 'India' },
     phonePrimary: { type: String, default: '' },
     phoneWarden: { type: String, default: '' },

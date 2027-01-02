@@ -1,6 +1,6 @@
 # Smart Hostel for Android
 
-Native Android resident and hostel operations application for SLG Luxury Ladies PG, KPHB / Kukatpally, Hyderabad, Telangana. One Expo APK authenticates against the API and routes residents to resident services and administrators/wardens to the operations console.
+Native Android resident and hostel operations application for independent hostels and PGs. One Expo APK authenticates against the API and routes residents to resident services and administrators/wardens to the operations console.
 
 ## Architecture
 
@@ -14,7 +14,7 @@ The API is the source of truth. Do not put database credentials, JWT secrets, UP
 
 - `RESIDENT`: Home, My Stay, Services, Notices, Profile; services include fees, food, complaints and welfare requests.
 - `WARDEN`, `ADMIN`, `SUPER_ADMIN`: dashboard, residents, floors/rooms, payments, food, complaints, notices, emergency, reports and staff.
-- Login is a single phone/email and password form. The API supplies the role. Server routes also enforce authorization.
+- Owners can create a new independent portfolio. Residents and staff join by private invitation. The API supplies the role. Server routes also enforce authorization.
 
 ## Local setup
 
@@ -46,7 +46,7 @@ For the backend, run `npm run build` and `npm test` from `backend/`.
 
 ## Owner and property operations
 
-See [the operations guide](PROJECT_IMPLEMENTATION_PLAN.md) for first-owner setup, upgrades, granting access, check-in, transfers, checkout and device checks.
+See [the operations guide](PROJECT_IMPLEMENTATION_PLAN.md) for self-service signup, upgrades, granting access, check-in, transfers, checkout and device checks.
 
 ## Production deployment
 
@@ -68,7 +68,7 @@ The preview and production profiles use https://smart-hostel-189.onrender.com/ap
 
 ## Resident QR distribution
 
-Host [distribution/index.html](distribution/index.html) over HTTPS and place the signed APK at `/downloads/slg-luxury-ladies-pg.apk` on the same host (or update the page's link). Generate the resident QR code from that HTTPS page URL only. The QR must not encode credentials, resident identifiers, or tokens. Staff can distribute the same APK directly.
+Host [distribution/index.html](distribution/index.html) over HTTPS and place the signed APK at `/downloads/smart-hostel.apk` on the same host (or update the page's link). Generate the resident QR code from that HTTPS page URL only. The QR must not encode credentials, resident identifiers, or tokens. Staff can distribute the same APK directly.
 
 ## Verification
 

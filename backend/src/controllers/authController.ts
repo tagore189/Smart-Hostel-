@@ -9,7 +9,7 @@ import { env } from '../config/env';
 import { AuthRequest } from '../middleware/auth';
 import bcrypt from 'bcryptjs';
 
-const generateToken = (user: IUser): string => {
+export const generateToken = (user: IUser): string => {
   return jwt.sign(
     {
       id: user._id,

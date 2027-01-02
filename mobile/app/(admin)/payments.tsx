@@ -465,7 +465,7 @@ export default function AdminPaymentsScreen() {
                   <View style={styles.receiptRow}>
                     <Text style={styles.rowKey}>Receipt Number</Text>
                     <Text style={[styles.rowVal, { fontFamily: 'monospace', color: Colors.primary }]}>
-                      {selectedPayment.receiptNumber || 'SLG-REC-PENDING'}
+                      {selectedPayment.receiptNumber || 'SH-REC-PENDING'}
                     </Text>
                   </View>
                   <View style={styles.receiptRow}>

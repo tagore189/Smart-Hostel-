@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "SLG Luxury Ladies PG",
+    "name": "Smart Hostel",
     "slug": "slg-luxury-ladies-pg",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "scheme": "slghostel",
+    "scheme": "smarthostel189",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
@@ -15,14 +15,14 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.slgluxury.ladiespg"
+      "bundleIdentifier": "com.tagore189.smarthostel"
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#7C3AED"
       },
-      "package": "com.slgluxury.ladiespg",
+      "package": "com.tagore189.smarthostel",
       "permissions": [
         "CAMERA",
         "READ_MEDIA_IMAGES",
@@ -35,14 +35,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow SLG Luxury PG to access photos to attach photos to maintenance tickets.",
-          "cameraPermission": "Allow SLG Luxury PG to take photos for maintenance complaints."
+          "photosPermission": "Allow Smart Hostel to select photos to maintenance tickets.",
+          "cameraPermission": "Allow Smart Hostel to take photos for maintenance complaints."
         }
       ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow SLG Luxury PG to share your coordinates when you explicitly trigger the emergency SOS welfare alert."
+          "locationWhenInUsePermission": "Allow Smart Hostel to share your coordinates when you explicitly trigger the emergency SOS welfare alert."
         }
       ],
       "expo-asset",

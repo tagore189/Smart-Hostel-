@@ -19,9 +19,9 @@ const getApiUrl = (): string => {
 export const API_BASE_URL = getApiUrl();
 
 export const APP_CONFIG = {
-  appName: 'SLG Luxury Ladies PG',
-  tagline: 'Premium & Secure Coliving for Women',
-  location: 'KPHB / Kukatpally, Hyderabad, Telangana',
-  pincode: '500072',
+  appName: 'Smart Hostel',
+  tagline: 'Your hostel, in one place',
+  location: '',
+  pincode: '',
   apiUrl: API_BASE_URL,
 };

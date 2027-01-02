@@ -51,7 +51,7 @@ const startServer = async () => {
     const { User } = await import('./models');
     const userCount = await User.countDocuments();
     if (userCount === 0 && env.NODE_ENV === 'development' && !process.env.MONGODB_URI) {
-      console.log('[Server] Database is empty. Seeding initial data for SLG Luxury PG...');
+      console.log('[Server] Database is empty. Seeding initial data for Smart Hostel...');
       const { runSeed } = await import('./seed/seed');
       await runSeed(false);
       console.log('[Server] Initial data seeding complete!');
@@ -60,9 +60,9 @@ const startServer = async () => {
     startWorker();
     server.listen(env.PORT, () => {
       console.log(
-        `[Server] SLG Luxury Ladies PG Backend API listening on port ${env.PORT} (${env.NODE_ENV})`,
+        `[Server] Smart Hostel Backend API listening on port ${env.PORT} (${env.NODE_ENV})`,
       );
-      console.log(`[Server] Location: ${env.HOSTEL_LOCALITY}, ${env.HOSTEL_CITY}, ${env.HOSTEL_STATE}`);
+
     });
   } catch (error) {
     console.error('[Server] Failed to start server. Check configuration, database access and indexes.');

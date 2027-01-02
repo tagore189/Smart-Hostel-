@@ -1,13 +1,19 @@
 # Smart Hostel • Android operations guide
 
-One installation serves a single owner organization with multiple hostels. The SUPER_ADMIN account manages all properties. Each manager or resident belongs to one property. Email and phone are unique across this installation. The app keeps the existing SLG identity before sign-in. The selected hostel supplies the in-app name, tagline, contact information and house rules.
+## Start a hostel
+
+Owners choose **Create a hostel**, enter the property name, city and their own account details, then open **Operations → Owner console → Edit settings**. Confirm the address and desk numbers, add rooms, then use **Residents → Check in & invite**. Verify the recipient before handing over the temporary password privately.
+
+Residents choose **Join with an invitation** and use their registered email or phone plus the temporary password. They must replace it within 24 hours. Staff receive credentials from their manager. Invitations are handed over manually. There is no email or SMS delivery.
+
+Each owner manages a private portfolio. Matching names do not grant access. The owner's first property identifies the portfolio, including subsequently created hostels. Existing properties without a portfolio remain together in the original owner's portfolio. Email addresses and phone numbers are unique across this installation. Owner signup does not verify contact ownership or actual control of a building. There is no public resident directory.
 
 ## Operator setup
 
 Use a new persistent MongoDB replica set or sharded cluster. Transactions keep accounts, bed assignments and occupancy history consistent. A standalone mongod cannot support these writes.
 
 1. From backend, run npm ci --include=dev and npm run build. Configure the server environment documented in the README. Keep all secrets on the server.
-2. For the one-time owner command, supply OWNER_NAME, OWNER_EMAIL, OWNER_PHONE and OWNER_TEMP_PASSWORD through secure process environment variables. Use a unique random temporary password of 16–64 printable non-space ASCII characters. Run npm run owner. Clear the temporary environment variables after use. Owner setup refuses an existing owner.
+2. Only to bootstrap an original legacy portfolio, supply OWNER_NAME, OWNER_EMAIL, OWNER_PHONE and OWNER_TEMP_PASSWORD through secure process environment variables. Use a unique random temporary password of 16–64 printable non-space ASCII characters. Run npm run owner. Clear the temporary environment variables after use. This command refuses an existing legacy owner. Public signup does not need it.
 3. Sign in and replace the temporary password within 24 hours. Use Operations → Owner console → Edit settings to configure the original property before admitting residents.
 4. For operator-assisted owner recovery, verify ownership independently, provide the same owner email and a fresh temporary password with the other owner variables, and run npm run owner -- recover. This invalidates previous sessions.
 5. Keep development and test databases separate. Start the API with npm start. Configure the mobile build with the deployed HTTPS API base including /api.

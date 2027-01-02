@@ -317,7 +317,7 @@ export const recordAdminPayment = async (req: AuthRequest, res: Response): Promi
     }
 
     const payMonth = month || new Date().toLocaleString('en-IN', { month: 'long', year: 'numeric' });
-    const receiptNumber = `SLG-REC-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${resident.roomNumber}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const receiptNumber = `SH-REC-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${resident.roomNumber}-${randomBytes(3).toString('hex').toUpperCase()}`;
     const txnId = transactionId || `TXN-OFFLINE-${Date.now()}`;
     const method = paymentMethod === 'Bank Transfer' ? 'NETBANKING' : paymentMethod === 'Cash' ? 'CASH' : paymentMethod === 'UPI' ? 'UPI' : null;
     if (!method) {
@@ -379,7 +379,7 @@ export const verifyAdminPaymentReference = async (req: AuthRequest, res: Respons
       return;
     }
 
-    const receiptNumber = `SLG-REC-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${payment.roomNumber}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const receiptNumber = `SH-REC-${new Date().getFullYear()}${String(new Date().getMonth() + 1).padStart(2, '0')}-${payment.roomNumber}-${randomBytes(3).toString('hex').toUpperCase()}`;
     payment.status = 'PAID';
     payment.paidAt = new Date();
     payment.receiptNumber = receiptNumber;

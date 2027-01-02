@@ -20,7 +20,17 @@ import {api} from '../../services/api';
 import { useAuth } from '../_layout';
 
 export default function LoginScreen() {
-  const { signIn } = useAuth();
+  const { signIn, registerOwner } = useAuth();
+  const [mode, setMode] = useState<'login'|'owner'|'invite'>('login');
+  const owner = mode === 'owner';
+  const invited = mode === 'invite';
+  const [details, setDetails] = useState({name:'',phone:'',hostelName:'',city:''});
+  function choose(next:typeof mode){
+    setMode(next);
+    setPassword('');
+    setShowPassword(false);
+    setIdentifier('');
+  }
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -50,9 +60,11 @@ export default function LoginScreen() {
     }
     setLoading(true);
     try {
-      await signIn(identifier.trim(), password);
+      if (owner) {
+        await registerOwner({...details,email:identifier.trim(),password});
+      } else await signIn(identifier.trim(), password);
     } catch (err: any) {
-      Alert.alert('Login Failed', err.message || 'Unable to sign in. Please try again.');
+      Alert.alert(owner?'Could not create hostel':'Login Failed', err.message || 'Unable to sign in. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -85,13 +97,8 @@ export default function LoginScreen() {
               style={styles.logo}
               resizeMode="contain"
             />
-            <Text style={styles.appName}>SLG Luxury</Text>
-            <Text style={styles.appSubtitle}>Ladies PG</Text>
-            <Text style={styles.tagline}>Premium & Secure Coliving for Women</Text>
-            <View style={styles.locationBadge}>
-              <Ionicons name="location" size={14} color={Colors.primary} />
-              <Text style={styles.locationText}>KPHB, Hyderabad</Text>
-            </View>
+            <Text style={styles.appName}>Smart Hostel</Text>
+            <Text style={styles.tagline}>One app for owners, staff and residents</Text>
           </Animated.View>
 
           <Desk/><Animated.View
@@ -100,8 +107,19 @@ export default function LoginScreen() {
               { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
             ]}
           >
-            <Text style={styles.welcomeTitle}>Welcome Back</Text>
-            <Text style={styles.welcomeSubtitle}>Sign in to manage your stay</Text>
+            <Text style={styles.welcomeTitle}>{owner?'Create your hostel':invited?'Accept invitation':'Welcome back'}</Text>
+            <Text style={styles.welcomeSubtitle}>{owner?'Create a private workspace for your hostel. Use your own contact details.':invited?'Enter the email or phone number registered by your hostel and the temporary password from your invitation. It expires after 24 hours.':'Sign in with your registered email or phone.'}</Text>
+            {owner && ([
+              ['hostelName','Hostel or PG name','business-outline'],
+              ['city','City','location-outline'],
+              ['name','Your full name','person-outline'],
+              ['phone','Your mobile number','call-outline']
+            ] as const).map(([key,label,icon])=>
+              <View key={key} style={styles.inputWrapper}>
+                <View style={styles.inputIconBox}><Ionicons name={icon} size={20} color={Colors.primary}/></View>
+                <TextInput style={styles.input} accessibilityLabel={label} placeholder={label} placeholderTextColor={Colors.textMuted} value={details[key]} keyboardType={key==='phone'?'phone-pad':'default'} onChangeText={value=>setDetails(old=>({...old,[key]:value}))}/>
+              </View>
+            )}
 
             {/* Email/Phone Input */}
             <View style={styles.inputWrapper}>
@@ -110,7 +128,7 @@ export default function LoginScreen() {
               </View>
               <TextInput
                 style={styles.input}
-                placeholder="Email or Phone"
+                placeholder={owner?'Your email address':'Email or phone'}
                 placeholderTextColor={Colors.textMuted}
                 value={identifier}
                 onChangeText={setIdentifier}
@@ -127,7 +145,7 @@ export default function LoginScreen() {
               </View>
               <TextInput
                 style={[styles.input, { flex: 1 }]}
-                placeholder="Password"
+                placeholder={owner?'Create password':invited?'Temporary password':'Password'}
                 placeholderTextColor={Colors.textMuted}
                 value={password}
                 onChangeText={setPassword}
@@ -147,11 +165,11 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={{paddingVertical:14,alignSelf:'flex-end'}} onPress={async()=>{
+            {owner?<Text style={{color:Colors.textSecondary,lineHeight:20,marginBottom:16}}>Use 10 or more characters with a capital letter, a lowercase letter and a number.</Text>:<TouchableOpacity style={{paddingVertical:14,alignSelf:'flex-end'}} onPress={async()=>{
  if(!identifier.trim())return Alert.alert('Enter your email or phone first');
  try{const result=await api.post('/auth/forgot',{identifier});Alert.alert('Password recovery',result.message)}
  catch(e:any){Alert.alert('Request failed',e.message)}
- }}><Text style={{color:Colors.primary,fontWeight:'700'}}>Forgot password?</Text></TouchableOpacity>
+ }}><Text style={{color:Colors.primary,fontWeight:'700'}}>Forgot password?</Text></TouchableOpacity>}
             <TouchableOpacity
               style={[styles.loginButton, loading && styles.loginButtonDisabled]}
               onPress={handleLogin}
@@ -163,19 +181,27 @@ export default function LoginScreen() {
               ) : (
                 <>
                   <Ionicons name="log-in-outline" size={20} color="#FFF" />
-                  <Text style={styles.loginButtonText}>Sign In</Text>
+                  <Text style={styles.loginButtonText}>{owner?'Create hostel':invited?'Continue':'Sign in'}</Text>
                 </>
               )}
             </TouchableOpacity>
 
+            {mode==='login'?<>
+              <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={()=>choose('owner')} style={styles.secondary}>
+                <Text style={styles.link}>Create a hostel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={()=>choose('invite')} style={styles.secondary}>
+                <Text style={styles.link}>Join with an invitation</Text>
+              </TouchableOpacity>
+            </>:<TouchableOpacity accessibilityRole="button" disabled={loading} onPress={()=>choose('login')} style={styles.secondary}><Text style={styles.link}>Back to sign in</Text></TouchableOpacity>}
           </Animated.View>
 
           {/* Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              By signing in, you agree to our Terms of Service
+              Residents and staff can request an invitation from their hostel office.
             </Text>
-            <Text style={styles.footerVersion}>v1.0.0 · SLG Luxury Ladies PG</Text>
+            <Text style={styles.footerVersion}>v1.0.0 · Smart Hostel</Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -184,6 +210,8 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  secondary:{paddingVertical:14,alignItems:'center',borderRadius:14,backgroundColor:Colors.primaryLight,marginTop:12},
+  link:{fontWeight:'700',fontSize:15,color:Colors.primaryDark},
   container: {
     flex: 1,
     backgroundColor: Colors.background,
